@@ -6,14 +6,16 @@ Il supporto iniziale previsto riguarda PDF Sorgenia completi degli elementi di d
 
 ## Stato
 
-Il repository contiene server locale, UI iniziale e archivio SQLite con modello comune, migrazioni e transazioni.
+Il repository contiene server locale, UI iniziale, archivio SQLite e generatore di dati sintetici per demo e test.
+Il modello comune supporta migrazioni, transazioni e precisione decimale.
 Importazione PDF, collegamento della dashboard al database e distribuzione Docker saranno aggiunti nei task successivi.
 Il prototipo personale esistente resta separato da questo repository.
 
 ## Sviluppo rapido
 
 Servono Python 3.11+ con SQLite 3.37+ e Make. Per verificare anche la sintassi JavaScript serve Node.js.
-Non sono richieste librerie Python esterne per avvio e test.
+Avvio, SQLite e generazione della demo usano la standard library.
+I test PDF usano pypdf, installabile con l’extra `test`.
 
 ```sh
 git clone https://github.com/emaori/energia.git
@@ -26,9 +28,17 @@ Il server è solo per sviluppo locale; la distribuzione Docker sarà introdotta 
 
 ```sh
 make db-init
-make test
-make check
+make demo
 make dev DEV_PORT=8098
+```
+
+Per le verifiche di sviluppo:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e ".[test]"
+make check
 ```
 
 Senza Make: `PYTHONPATH=src python3 -m energia` per l’avvio e
@@ -45,4 +55,5 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 
 - [Struttura e comandi di sviluppo](docs/development.md)
 - [Modello dati e SQLite](docs/data-model.md)
+- [Demo e fixture sintetiche](docs/synthetic-data.md)
 - [Piano di verifica](docs/test-plan.md)

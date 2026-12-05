@@ -23,8 +23,9 @@ I dati interrogabili principali restano nelle tabelle relazionali.
 
 ## Precisione e valori mancanti
 
-- Importi: interi in centesimi, anche negativi per accrediti.
+- Importi fatturati a due decimali: interi in centesimi, anche negativi per accrediti.
 - Prezzi, aliquote e quantità: `Decimal` in Python, testo decimale in SQLite. I float sono rifiutati.
+- Non arrotondare preventivamente prezzi e quantità: l’eventuale arrotondamento al centesimo riguarda l’importo finale.
 - La precisione stampata, compresi gli zeri finali, viene conservata. I calcoli futuri devono usare Decimal, evitando cast SQL a REAL.
 - `None` significa dato assente o impatto non determinato; zero resta un valore distinto.
 - Un indice non riconciliato conserva il valore originale con `is_validated=False`.

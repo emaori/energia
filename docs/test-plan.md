@@ -1,6 +1,6 @@
 # Piano di verifica
 
-Eseguire `make check` prima di concludere una modifica.
+Installare l’extra `test` come indicato nel README ed eseguire `make check` prima di concludere una modifica.
 
 | Verifica | Risultato atteso |
 | --- | --- |
@@ -15,6 +15,9 @@ Eseguire `make check` prima di concludere una modifica.
 | Vincoli | Riferimenti incrociati e duplicati rifiutati; date e tipi verificati |
 | Transazioni | Rollback dell’intera fattura e del batch; savepoint annidati |
 | Migrazioni | Inizializzazione ripetibile, aggiornamento atomico e rifiuto di versioni incompatibili |
+| Fixture PDF | Lettura indipendente con pypdf, 3 pagine e importi corrispondenti ai risultati attesi |
+| Demo | PDF/manifest riproducibili, IVA e totali riconciliati, revisioni e mesi mancanti conservati |
+| Isolamento demo | Rifiuto di directory popolate e symlink; nessun archivio parziale se la generazione fallisce |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.

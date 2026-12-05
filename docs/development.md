@@ -19,11 +19,15 @@ La UI è inclusa anche nel package Python; i file personali non sono risorse del
 - `make dev`: avvio su `127.0.0.1:8097`; termina con Ctrl-C.
 - `make dev DEV_PORT=8098`: porta alternativa.
 - `make db-init DB_PATH=data/energia.sqlite`: inizializza o aggiorna lo schema SQLite.
-- `make test`: test con `unittest`, incluse le esclusioni verificate con Git.
+- `make demo DEMO_DIR=data/demo`: genera un archivio sintetico separato in una directory nuova o vuota.
+- `make test`: test con `unittest`, pypdf per i PDF e Git per le esclusioni.
 - `make check`: test e controllo sintassi JavaScript con Node.js.
 
 Per installare il package in un ambiente Python dotato di pip: `python3 -m pip install .`.
 Dopo l’installazione, `energia --port 8097` avvia lo stesso server di sviluppo.
+
+I test richiedono l’extra `test`: installare `python3 -m pip install -e ".[test]"`
+in un ambiente virtuale. Per usare un interprete specifico: `make check PYTHON=.venv/bin/python`.
 
 ## Evoluzione
 

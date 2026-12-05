@@ -12,6 +12,9 @@ license = "MIT"
 license-files = ["LICENSE"]
 dependencies = []
 
+[project.optional-dependencies]
+test = ["pypdf>=7.2,<8"]
+
 [project.urls]
 Repository = "https://github.com/emaori/energia"
 
