@@ -17,6 +17,7 @@ Repository = "https://github.com/emaori/energia"
 
 [project.scripts]
 energia = "energia.__main__:main"
+energia-import = "energia.importer:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

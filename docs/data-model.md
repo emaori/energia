@@ -40,7 +40,7 @@ Le righe legate a un periodo devono appartenere alla stessa fattura. Un contratt
 L’identità esterna è `(supply_id, supplier, number, revision)`. È ammessa una sola revisione attiva.
 Per sostituire una fattura, in un’unica transazione si cambia lo stato precedente in `superseded`
 e si inserisce la nuova versione con `supersedes_id`. Lo storico resta disponibile con `include_inactive=True`.
-Queste sono primitive di archivio; la scelta delle revisioni durante l’importazione sarà implementata separatamente.
+L’importatore richiede una scelta esplicita per sostituire una revisione; vedere [importazioni](imports.md).
 
 ## Uso da Python
 
@@ -64,3 +64,5 @@ l’archivio registra i metadati, mentre copia e verifica dei file spettano all�
 Ogni aggiornamento, incluse le istruzioni DDL, è transazionale. Versioni future, checksum diversi o database estranei vengono rifiutati.
 `application_id`, `user_version` e `schema_migrations` identificano archivio e cronologia.
 Il backup prima degli aggiornamenti applicativi è previsto nel task dedicato; questo comando non implementa ancora il backup.
+
+La migrazione 2 aggiunge `import_batches` e `imported_invoices`, per cronologia e legami di sostituzione. `Archive(..., read_only=True)` valida anche lo schema 1 senza aggiornarlo.

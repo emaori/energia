@@ -2,7 +2,7 @@
 
 L’API pubblica è in `energia.parsers`. La pipeline legge il PDF localmente con pypdf,
 poi esegue riconoscimento, estrazione e normalizzazione. Non usa AI, OCR o servizi esterni.
-Non scrive file né apre il database. Il salvataggio spetterà all’importatore.
+Non scrive file né apre il database. Il salvataggio spetta all’[importatore](imports.md).
 
 ## Contratto
 
@@ -29,7 +29,7 @@ Messaggi e avvisi non devono contenere dati personali o estratti della fattura.
 Può rappresentare più fatture nello stesso PDF. Un contratto non disponibile può essere omesso;
 la fattura avrà `contract_id=None`. I metadati specifici restano in `attributes` o `details`.
 Usare identificativi deterministici: stessa fattura riletta con la stessa versione, stessi ID.
-La gestione di duplicati e revisioni nell’archivio spetterà all’importatore.
+Duplicati e revisioni sono gestiti dall’importatore.
 
 ## Provenienza e precisione
 

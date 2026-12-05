@@ -48,6 +48,13 @@ class SorgeniaElectricityTests(unittest.TestCase):
             with self.subTest(mode=mode),self.assertRaises(ParseError) as caught:self.parse(pages)
             self.assertEqual(caught.exception.code,code)
 
+    def test_estimated_bands_are_explicit(self):
+        pages=native_pages(demo_records()[0])
+        pages=[[line.replace('consumi effettivi','consumi stimati').replace('Consumi Effettivi','Consumi Stimati') for line in page] for page in pages]
+        invoice=self.parse(pages).batch.invoices[0]
+        self.assertTrue(all(r.kind=='estimated' for r in invoice.consumptions))
+        self.assertEqual(next(r.quantity for r in invoice.consumptions if r.band=='total'),Decimal('100'))
+
     def test_other_supplier_and_gas_are_not_claimed(self):
         parser=SorgeniaElectricityParser()
         pages=native_pages(demo_records()[0])

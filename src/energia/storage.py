@@ -14,7 +14,7 @@ from energia.model import (
     Charge, Consumption, Contract, Discrepancy, Document, Invoice, Period, Source,
     Supply, Tariff, Tax, choice, dates,
 )
-from energia.schema import migrate
+from energia.schema import migrate, verify_readonly
 
 CHILDREN = {
     "periods": Period, "consumptions": Consumption, "tariffs": Tariff,
@@ -35,8 +35,10 @@ def json_text(value) -> str:
 
 
 class Archive:
-    def __init__(self, path: str | Path = ":memory:"):
-        if str(path) != ":memory:":
+    def __init__(self, path: str | Path = ":memory:", *, read_only: bool = False):
+        if read_only and str(path)==":memory:":
+            raise ValueError("Read-only archives require an existing file")
+        if not read_only and str(path) != ":memory:":
             path = Path(path)
             path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
             try:
@@ -44,12 +46,16 @@ class Archive:
                     path.chmod(0o600)
             except FileExistsError:
                 pass
-        self.connection = sqlite3.connect(str(path), isolation_level=None, timeout=5)
+        target = Path(path).resolve().as_uri()+"?mode=ro" if read_only else str(path)
+        self.connection = sqlite3.connect(target, uri=read_only, isolation_level=None, timeout=5)
         self.connection.row_factory = sqlite3.Row
         self._savepoint = 0
         try:
             self.connection.execute("PRAGMA foreign_keys = ON")
-            migrate(self.connection)
+            if read_only:
+                verify_readonly(self.connection)
+            else:
+                migrate(self.connection)
         except BaseException:
             self.close()
             raise
@@ -213,6 +219,30 @@ class Archive:
         sql += " ORDER BY i.issued_on, i.id"
         with self.transaction(write=False):
             return [self._get_invoice(row[0]) for row in self.connection.execute(sql, values).fetchall()]
+
+    def list_supplies(self):
+        return [self._read(Supply,row) for row in self.connection.execute("SELECT * FROM supplies ORDER BY id")]
+
+    def list_documents(self):
+        return [self._read(Document,row) for row in self.connection.execute("SELECT * FROM documents ORDER BY id")]
+
+    def list_contracts(self):
+        return [self._read(Contract,row) for row in self.connection.execute("SELECT * FROM contracts ORDER BY id")]
+
+    def import_history(self):
+        exists=self.connection.execute("SELECT 1 FROM sqlite_master WHERE name='import_batches'").fetchone()
+        return [{**dict(row),"details":json.loads(row["details_json"])} for row in self.connection.execute(
+            "SELECT * FROM import_batches ORDER BY committed_at,id")] if exists else []
+
+    def update_validation(self, invoice: Invoice):
+        """Replace generated findings/index validity; preserve financial facts and manual findings."""
+        with self.transaction():
+            self.connection.execute("DELETE FROM discrepancies WHERE invoice_id=?",(invoice.id,))
+            for i,child in enumerate(invoice.discrepancies):
+                self._insert("discrepancies",{"invoice_id":invoice.id,"position":i,**self._values(child)})
+            for i,tariff in enumerate(invoice.tariffs):
+                self.connection.execute("UPDATE tariffs SET is_validated=? WHERE invoice_id=? AND position=?",
+                                        (int(tariff.is_validated),invoice.id,i))
 
     def counts(self) -> dict[str, int]:
         return {table: self.connection.execute(f"SELECT count(*) FROM {table}").fetchone()[0] for table in dict.fromkeys(TABLES)}

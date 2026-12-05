@@ -14,7 +14,7 @@ class SorgeniaElectricityParser(SorgeniaParser):
         periods, consumptions = period_consumptions(pages, detail, start, end, self.unit)
         if not consumptions:
             for i, page in enumerate(pages[detail:], detail):
-                match = re.search(rf"Consumi Effettivi \(kWh\)\s+({NUM})\s+({NUM})\s+({NUM})\s+({NUM})", page)
+                match = re.search(rf"Consumi (?:Effettivi|Stimati) \(kWh\)\s+({NUM})\s+({NUM})\s+({NUM})\s+({NUM})", page)
                 if match:
                     consumptions = [dict(quantity=decimal(q), band=band, page=i + 1, period=0)
                                     for band, q in zip(("F1", "F2", "F3", "total"), match.groups())]

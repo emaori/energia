@@ -9,8 +9,9 @@ Il supporto iniziale previsto riguarda PDF Sorgenia completi degli elementi di d
 Il repository contiene server locale, UI iniziale, archivio SQLite e generatore di dati sintetici per demo e test.
 Il modello comune supporta migrazioni, transazioni e precisione decimale.
 È disponibile l’interfaccia estendibile dei parser, con lettura PDF locale e provenienza dei dati.
-I parser Sorgenia e l’importazione PDF saranno aggiunti nei task successivi.
-Seguiranno il collegamento della dashboard al database e la distribuzione Docker.
+M2 include i parser Sorgenia Luce/Gas, i controlli delle discrepanze e l’importazione PDF/ZIP
+con anteprima, duplicati e revisioni. L’importazione è disponibile da Python e da comando locale.
+Il collegamento della dashboard, la UI guidata e la distribuzione Docker seguiranno nei task successivi.
 Il prototipo personale esistente resta separato da questo repository.
 
 ## Sviluppo rapido
@@ -60,5 +61,6 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 - [Demo e fixture sintetiche](docs/synthetic-data.md)
 - [Interfaccia dei parser](docs/parsers.md)
 - [Controlli e copertura](docs/validation.md)
+- [Importazione PDF/ZIP](docs/imports.md)
 - [Migrazione privata dei dati verificati](docs/legacy-migration.md)
 - [Piano di verifica](docs/test-plan.md)

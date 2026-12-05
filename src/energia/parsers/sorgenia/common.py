@@ -111,7 +111,7 @@ def detail_rows(pages, layouts, first):
 
 
 class SorgeniaParser:
-    version = "1.1.0"
+    version = "1.2.0"
     utility: str
     unit: str
     meter_label: str
@@ -206,6 +206,7 @@ class SorgeniaParser:
                           "expense_cents": cents(amount[1]), "source_page": i+1}
         values = dict(number=number, issued=issued, due=due, start=start, end=end, quantity=quantity,
                       service=cents(totals[1]), payable=cents(payable[1]), tv=cents(tv[1]) if tv else None,
+                      document_kind="credit_note" if "- credit_note" in header else "correction" if "- correction" in header else "bill",
                       summary_page=summary_page, summary_charges=summary_charges, annual=annual, items=items, vats=vats, meter=meter[1], synthetic=synthetic,
                       offer_code=offer_code[1] if offer_code else None, offer_name=name_text, starts=starts,
                       tariffs=tariffs + summary, formula=formula_text, detail_page=detail + 1, meter_page=meter_page,
@@ -300,7 +301,7 @@ class SorgeniaParser:
             attrs["synthetic"] = True
         invoice = Invoice(id=invoice_id, supply_id=supply.id, supplier="Sorgenia", number=f["number"],
                           document_id=doc.id, contract_id=contract.id if contract else None,
-                          issued_on=f["issued"], due_on=f["due"], service_total_cents=f["service"],
+                          issued_on=f["issued"], due_on=f["due"], kind=f["document_kind"], service_total_cents=f["service"],
                           payable_total_cents=f["payable"], tv_license_cents=tv, periods=tuple(periods),
                           consumptions=consumptions, tariffs=tariffs, charges=tuple(charges), taxes=tuple(taxes), attributes=attrs)
         return NormalizedBatch(document=doc, supplies=(supply,), contracts=(contract,) if contract else (), invoices=(invoice,))

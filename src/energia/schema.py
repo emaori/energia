@@ -106,7 +106,34 @@ INITIAL_STATEMENTS = (
     "CREATE INDEX consumption_period_dates ON periods(starts_on, ends_on)",
     "CREATE INDEX contract_supply_dates ON contracts(supply_id, starts_on)",
 )
-MIGRATIONS = (Migration(1, "initial_archive", INITIAL_STATEMENTS),)
+IMPORT_STATEMENTS = (
+    """CREATE TABLE import_batches (
+        id TEXT PRIMARY KEY,
+        committed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        details_json TEXT NOT NULL
+    ) STRICT""",
+    """CREATE TABLE imported_invoices (
+        batch_id TEXT NOT NULL REFERENCES import_batches(id),
+        invoice_id TEXT NOT NULL UNIQUE REFERENCES invoices(id),
+        replaced_invoice_id TEXT REFERENCES invoices(id),
+        PRIMARY KEY(batch_id,invoice_id)
+    ) STRICT""",
+)
+MIGRATIONS = (Migration(1, "initial_archive", INITIAL_STATEMENTS), Migration(2, "import_history", IMPORT_STATEMENTS))
+
+
+def verify_readonly(connection):
+    """Validate a managed current/older schema without applying pending migrations."""
+    if connection.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID:
+        raise SchemaError("This is not an Energia database")
+    applied = list(connection.execute("SELECT version,name,checksum FROM schema_migrations ORDER BY version"))
+    if (not applied or len(applied)>len(MIGRATIONS)
+            or connection.execute("PRAGMA user_version").fetchone()[0]!=len(applied)):
+        raise SchemaError("Unknown or incomplete migration history")
+    for row,migration in zip(applied,MIGRATIONS):
+        if tuple(row)!=(migration.version,migration.name,migration.checksum):
+            raise SchemaError("An applied migration was changed")
+
 
 
 def migrate(connection: sqlite3.Connection, migrations: tuple[Migration, ...] = MIGRATIONS) -> None:

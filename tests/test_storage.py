@@ -189,21 +189,21 @@ class MigrationTests(unittest.TestCase):
             first = tuple(db.execute("SELECT * FROM schema_migrations").fetchone())
             migrate(db)
             self.assertEqual(tuple(db.execute("SELECT * FROM schema_migrations").fetchone()), first)
-            upgrade = Migration(2, "test_index", ("CREATE INDEX test_supplier ON invoices(supplier)",))
+            upgrade = Migration(len(MIGRATIONS)+1, "test_index", ("CREATE INDEX test_supplier ON invoices(supplier)",))
             migrate(db, MIGRATIONS + (upgrade,))
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], len(MIGRATIONS)+1)
             with self.assertRaises(SchemaError):
                 migrate(db)
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], len(MIGRATIONS)+1)
 
     def test_failed_migration_rolls_back_ddl_and_version(self):
         with Archive() as archive:
-            bad = Migration(2, "failure", ("CREATE TABLE test_partial(id INTEGER)", "INVALID SQL"))
+            bad = Migration(len(MIGRATIONS)+1, "failure", ("CREATE TABLE test_partial(id INTEGER)", "INVALID SQL"))
             with self.assertRaises(sqlite3.OperationalError):
                 migrate(archive.connection, MIGRATIONS + (bad,))
             self.assertIsNone(archive.connection.execute("SELECT name FROM sqlite_master WHERE name='test_partial'").fetchone())
-            self.assertEqual(archive.connection.execute("PRAGMA user_version").fetchone()[0], 1)
-            self.assertEqual(archive.connection.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], 1)
+            self.assertEqual(archive.connection.execute("PRAGMA user_version").fetchone()[0], len(MIGRATIONS))
+            self.assertEqual(archive.connection.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], len(MIGRATIONS))
 
     def test_changed_migration_and_foreign_databases_are_rejected(self):
         with Archive() as archive:

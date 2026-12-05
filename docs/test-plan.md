@@ -27,6 +27,10 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | Lettura PDF | Testo normale/layout, hash e pagine coerenti; limiti, PDF corrotti, cifrati e senza testo segnalati |
 | Controlli economici | Totali, righe, IVA, fasce, formule e dati mancanti distinti; nessuna correzione silenziosa |
 | Copertura annua | Mesi mancanti, stime e fatture tra due anni espliciti; percentuali solo su coperture confrontabili |
+| Importazione incrementale | Anteprima senza scritture; PDF/ZIP fuori ordine, duplicati per hash e identità, revisioni esplicite |
+| Conferma | Stato cambiato o piano scaduto rifiutati; warning confermati e riepiloghi ricalcolati con mesi passati |
+| Fallimenti importazione | Rollback batch e rimozione dei soli nuovi PDF; file esistenti conservati |
+| ZIP | Traversal, symlink, nomi duplicati, cifratura e superamento limiti rifiutati |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.
