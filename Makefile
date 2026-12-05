@@ -19,6 +19,9 @@ test:
 
 check: test
 	$(NODE) --check src/energia/ui/assets/app.js
+	$(NODE) --check src/energia/ui/assets/core.js
+	$(NODE) --check src/energia/ui/assets/charts.js
+	$(NODE) --test tests/*.test.cjs
 
 db-init:
 	PYTHONPATH=src $(PYTHON) -m energia.storage --database "$(DB_PATH)"

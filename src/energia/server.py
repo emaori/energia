@@ -14,7 +14,8 @@ from energia.importer import ImportError,Upload
 from pathlib import Path
 
 UI_ROOT=Path(__file__).with_name('ui')
-ASSETS={'/':('index.html','text/html; charset=utf-8'),
+ASSETS={'/assets/core.js':('assets/core.js','text/javascript; charset=utf-8'),
+        '/assets/charts.js':('assets/charts.js','text/javascript; charset=utf-8'),'/':('index.html','text/html; charset=utf-8'),
         '/assets/app.js':('assets/app.js','text/javascript; charset=utf-8'),
         '/assets/styles.css':('assets/styles.css','text/css; charset=utf-8')}
 

@@ -1,0 +1,39 @@
+# Dashboard dinamica
+
+La UI legge le API SQLite a ogni aggiornamento: non contiene dataset incorporati e non richiede build.
+Navigazione Luce/Gas, sintesi combinata, discrepanze, grafici, totali annui, dettaglio e PDF
+usano l’archivio configurato con `--data-dir`. I file del prototipo personale restano separati.
+
+Il filtro generale modifica riepiloghi e bollette. Il confronto tariffario conserva una selezione
+indipendente per Luce e Gas e usa tutto lo storico della fornitura, anche quando il periodo generale cambia.
+Se ci sono più fatture nello stesso mese, i selettori riportano anche il numero di fattura.
+Anni, mesi e ultima tariffa disponibile provengono dai dati, senza limiti sui dodici mesi iniziali.
+
+Il selettore specifica che il prezzo variabile comprende PUN/PSV. L’indice del box resta separato
+e non viene tracciato come validato se è segnalato come incoerente. Le spiegazioni distinguono
+vendita, rete/oneri, quote fisse e imposte. Le tariffe sono osservazioni delle fatture, non quotazioni in tempo reale.
+
+I vuoti non diventano zero. Le somme note parziali e i periodi non allocabili sono indicati;
+un dettaglio di fattura su più mesi mostra il totale dell’intero documento.
+Il confronto dei consumi preferisce i dati documentati; i dati precedenti ricostruiti dall’archivio
+verificato restano riconoscibili. kWh e Smc non vengono sommati.
+
+Grafici SVG locali, tabelle scorrevoli, controlli da tastiera, tema chiaro/scuro e layout mobile.
+Nessun servizio di grafici, font o libreria remota è necessario alla consultazione.
+Il CSV esporta le fatture del filtro corrente. Il PDF è aperto o scaricato tramite l’API con verifica dell’impronta.
+
+## Verifica browser
+
+In un ambiente supportato da Chromium/Playwright:
+
+```sh
+python -m pip install -e ".[browser]"
+python -m playwright install chromium
+python tests/browser_smoke.py
+```
+
+Il test genera un archivio sintetico temporaneo e avvia il server su una porta libera.
+Controlla desktop, mobile 320/390 px, filtri indipendenti, PDF, tema e assenza di overflow della pagina.
+L’opzione `--screenshots /percorso/temporaneo` salva soltanto schermate sintetiche.
+In ambienti musl/Alpine usare un ambiente browser compatibile separato; il test è verificato
+anche nell’immagine Ubuntu ufficiale di Playwright. I browser non sono dipendenze del servizio.

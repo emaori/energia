@@ -9,3 +9,5 @@ prune sources
 prune backups
 prune private
 prune local
+
+include tests/*.cjs

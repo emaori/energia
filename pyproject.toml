@@ -12,6 +12,9 @@ license = "MIT"
 license-files = ["LICENSE"]
 dependencies = ["pypdf>=7.2,<8"]
 
+[project.optional-dependencies]
+browser = ["playwright>=1.65,<2"]
+
 [project.urls]
 Repository = "https://github.com/emaori/energia"
 
@@ -28,4 +31,4 @@ where = ["src"]
 include = ["energia*"]
 
 [tool.setuptools.package-data]
-energia = ["ui/index.html", "ui/assets/app.js", "ui/assets/styles.css"]
+energia = ["ui/index.html", "ui/assets/app.js", "ui/assets/core.js", "ui/assets/charts.js", "ui/assets/styles.css"]

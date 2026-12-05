@@ -1,0 +1,82 @@
+"""Synthetic browser checks. Run explicitly with the optional browser dependency."""
+
+import argparse
+import os
+from pathlib import Path
+import shutil
+import tempfile
+from threading import Thread
+
+if shutil.which('node'):
+    os.environ.setdefault('PLAYWRIGHT_NODEJS_PATH',shutil.which('node'))
+from playwright.sync_api import sync_playwright,expect
+from energia.demo import generate_demo
+from energia.server import create_server
+
+
+def run(screenshots=None):
+    with tempfile.TemporaryDirectory(prefix='energia-browser-') as name:
+        root=generate_demo(Path(name)/'demo')
+        server=create_server(port=0,data_dir=root)
+        thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+        base='http://127.0.0.1:'+str(server.server_address[1])
+        try:
+            with sync_playwright() as p:
+                browser=p.chromium.launch(headless=True)
+                page=browser.new_page(viewport={'width':1440,'height':1000})
+                errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
+                page.goto(base)
+                expect(page.locator('#spend-chart svg')).to_be_visible()
+                expect(page.locator('h1')).to_have_text('La tua energia, in chiaro.')
+                page.locator('#desktop-nav a[href="#luce"]').click()
+                page.get_by_role('link',name='Tariffe',exact=True).click()
+                expect(page.locator('#tariff-chart svg')).to_be_visible()
+                expect(page.locator('#tariff-metric option[value="variable"]')).to_have_text('Prezzo variabile (PUN incluso)')
+                page.locator('#compare-from').select_option('luce-mar-r2')
+                expect(page.locator('#tariff-comparison')).to_contain_text('0%')
+                page.locator('#period-filter').select_option('custom')
+                page.locator('#range-from').fill('2030-01');page.locator('#range-to').fill('2030-01')
+                page.locator('#apply-range').click()
+                expect(page.locator('#archive-count')).to_have_text('1 fattura visualizzata')
+                expect(page.locator('#compare-from')).to_have_value('luce-mar-r2')
+                expect(page.locator('#tariff-chart .chart-point')).to_have_count(2)
+                page.locator('#desktop-nav a[href="#gas"]').click()
+                page.get_by_role('link',name='Tariffe',exact=True).click()
+                page.locator('#tariff-metric').select_option('index')
+                page.locator('#compare-from').select_option('gas-feb')
+                expect(page.locator('#tariff-comparison')).to_contain_text('Dato non disponibile')
+                page.locator('#desktop-nav a[href="#luce"]').click()
+                page.get_by_role('link',name='Tariffe',exact=True).click()
+                expect(page.locator('#compare-from')).to_have_value('luce-mar-r2')
+                expect(page.locator('#tariff-metric')).to_have_value('variable')
+                page.get_by_role('button',name='Consulta la bolletta fonte').click()
+                expect(page.locator('#month-dialog')).to_be_visible()
+                expect(page.locator('#month-dialog')).to_contain_text('0,13000000')
+                link=page.get_by_role('link',name='Apri PDF originale')
+                response=page.request.get(base+link.get_attribute('href'))
+                assert response.status==200 and response.body().startswith(b'%PDF-')
+                page.get_by_role('button',name='Chiudi dettaglio').click()
+                page.locator('#theme-toggle').click()
+                expect(page.locator('html')).to_have_attribute('data-theme','dark')
+                if screenshots:
+                    Path(screenshots).mkdir(parents=True,exist_ok=True)
+                    page.screenshot(path=str(Path(screenshots)/'desktop-tariffs.png'),full_page=True)
+                for width in (320,390):
+                    mobile=browser.new_page(viewport={'width':width,'height':844},is_mobile=True,has_touch=True)
+                    mobile.on('pageerror',lambda error:errors.append(str(error)))
+                    for route in ('overview','luce/tariffe','gas/bollette','discrepanze'):
+                        mobile.goto(base+'/#'+route)
+                        expect(mobile.locator('#page-content')).to_have_attribute('aria-busy','false')
+                        assert mobile.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),(width,route)
+                    if screenshots:mobile.screenshot(path=str(Path(screenshots)/f'mobile-{width}.png'),full_page=True)
+                    mobile.close()
+                assert not errors,errors
+                browser.close()
+                print('Browser: desktop/mobile, independent tariff filters, PDF, theme and gaps passed')
+        finally:
+            server.shutdown();server.server_close();thread.join(5)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('--screenshots');args=parser.parse_args()
+    run(args.screenshots)
