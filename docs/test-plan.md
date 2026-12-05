@@ -11,6 +11,10 @@ Eseguire `make check` prima di concludere una modifica.
 | `HEAD` | Intestazioni coerenti, senza corpo |
 | Esclusioni Git | PDF, dati, database, backup e credenziali ignorati; codice e documentazione ammessi |
 | Contesto Docker | Sono ammessi solo metadati e sorgenti; file personali esclusi anche sotto src/ |
+| SQLite | Round trip esatto, più fatture per mese e periodi su più mesi |
+| Vincoli | Riferimenti incrociati e duplicati rifiutati; date e tipi verificati |
+| Transazioni | Rollback dell’intera fattura e del batch; savepoint annidati |
+| Migrazioni | Inizializzazione ripetibile, aggiornamento atomico e rifiuto di versioni incompatibili |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.

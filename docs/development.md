@@ -3,11 +3,11 @@
 ## Struttura
 
 ```text
-src/energia/              Package Python e server di sviluppo
+src/energia/              Modello, archivio e server di sviluppo
 src/energia/ui/           HTML, CSS e JavaScript senza build
 tests/                  Verifiche HTTP e isolamento dei file personali
 docs/                   Documentazione nello stesso repository
-data/                   Archivio locale ignorato, creato dalle funzionalità future
+data/                   Archivio SQLite e documenti locali, ignorati da Git
 ```
 
 `python3 -m energia` usa la standard library e serve soltanto le risorse UI dichiarate e
@@ -18,6 +18,7 @@ La UI è inclusa anche nel package Python; i file personali non sono risorse del
 
 - `make dev`: avvio su `127.0.0.1:8097`; termina con Ctrl-C.
 - `make dev DEV_PORT=8098`: porta alternativa.
+- `make db-init DB_PATH=data/energia.sqlite`: inizializza o aggiorna lo schema SQLite.
 - `make test`: test con `unittest`, incluse le esclusioni verificate con Git.
 - `make check`: test e controllo sintassi JavaScript con Node.js.
 
@@ -26,7 +27,8 @@ Dopo l’installazione, `energia --port 8097` avvia lo stesso server di sviluppo
 
 ## Evoluzione
 
-Il backend di produzione, il database e i parser saranno introdotti nei task dedicati.
+Il database usa la standard library sqlite3. Vedere [modello dati](data-model.md).
+Il server web di sviluppo non apre ancora l’archivio: API e parser saranno introdotti nei task dedicati.
 Mantenere separati parser per fornitore, modello comune, controlli e UI.
 Includere soltanto fixture sintetiche quando vengono aggiunti test di importazione.
 Il volume dell’archivio e le relative migrazioni non devono entrare nei package o nelle immagini.

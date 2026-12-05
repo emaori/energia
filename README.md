@@ -6,13 +6,13 @@ Il supporto iniziale previsto riguarda PDF Sorgenia completi degli elementi di d
 
 ## Stato
 
-Questo repository contiene lo scheletro di sviluppo: server locale, UI iniziale e controlli di isolamento dei dati.
-Database, importazione PDF, dashboard completa e distribuzione Docker saranno aggiunti nei task successivi.
+Il repository contiene server locale, UI iniziale e archivio SQLite con modello comune, migrazioni e transazioni.
+Importazione PDF, collegamento della dashboard al database e distribuzione Docker saranno aggiunti nei task successivi.
 Il prototipo personale esistente resta separato da questo repository.
 
 ## Sviluppo rapido
 
-Servono Python 3.11+ e Make. Per verificare anche la sintassi JavaScript serve Node.js.
+Servono Python 3.11+ con SQLite 3.37+ e Make. Per verificare anche la sintassi JavaScript serve Node.js.
 Non sono richieste librerie Python esterne per avvio e test.
 
 ```sh
@@ -25,6 +25,7 @@ Apri <http://127.0.0.1:8097>. La porta 8097 permette di mantenere attiva una das
 Il server è solo per sviluppo locale; la distribuzione Docker sarà introdotta separatamente.
 
 ```sh
+make db-init
 make test
 make check
 make dev DEV_PORT=8098
@@ -43,4 +44,5 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 ## Documentazione
 
 - [Struttura e comandi di sviluppo](docs/development.md)
+- [Modello dati e SQLite](docs/data-model.md)
 - [Piano di verifica](docs/test-plan.md)
