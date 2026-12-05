@@ -12,3 +12,10 @@ test('invalid indices remain missing in charts rather than becoming zero',()=>{
   assert.equal(C.metric({index:null,index_as_printed:'0.8'},'index'),null);
   assert.equal(C.money(null),'—');assert.notEqual(C.money(0),'—');
 });
+test('tariff charts include missing months and prefer documented observations',()=>{
+  assert.deepEqual(C.monthsBetween('2029-12','2030-02'),['2029-12','2030-01','2030-02']);
+  const actual={quality_rank:3,variable:'0.1000'},estimated={quality_rank:1,variable:'0.9'};
+  assert.equal(C.pickRate([estimated,actual],'variable'),actual);
+  assert.equal(C.pickRate([{quality_rank:3,variable:'.1'},{quality_rank:3,variable:'.2'}],'variable'),null);
+  assert.equal(C.pickRate([{quality_rank:3,index:null}], 'index'),null);
+});

@@ -196,7 +196,7 @@ class ImportTests(unittest.TestCase):
         preview=self.importer.preview([upload()])
         self.assertEqual((self.root/'energia.sqlite').read_bytes(),before)
         self.importer.confirm(preview.token)
-        with Archive(self.root/'energia.sqlite',read_only=True) as db:self.assertEqual(db.connection.execute('PRAGMA user_version').fetchone()[0],2)
+        with Archive(self.root/'energia.sqlite',read_only=True) as db:self.assertEqual(db.connection.execute('PRAGMA user_version').fetchone()[0],len(MIGRATIONS))
 
     def test_legacy_supply_without_meter_requires_explicit_link(self):
         self.root.mkdir()

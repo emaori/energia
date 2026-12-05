@@ -230,9 +230,20 @@ class Archive:
         return [self._read(Contract,row) for row in self.connection.execute("SELECT * FROM contracts ORDER BY id")]
 
     def import_history(self):
-        exists=self.connection.execute("SELECT 1 FROM sqlite_master WHERE name='import_batches'").fetchone()
-        return [{**dict(row),"details":json.loads(row["details_json"])} for row in self.connection.execute(
-            "SELECT * FROM import_batches ORDER BY committed_at,id")] if exists else []
+        tables={r[0] for r in self.connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if 'import_batches' not in tables:return []
+        events={r['batch_id']:dict(r) for r in self.connection.execute("SELECT * FROM import_events")} if 'import_events' in tables else {}
+        result=[]
+        for row in self.connection.execute("SELECT * FROM import_batches ORDER BY committed_at,id"):
+            item=dict(row)
+            item['details']=json.loads(item.pop('details_json'))
+            snapshot=item.pop('undo_snapshot_json',None)
+            item['undone']=row['id'] in events
+            item['undo_available']=bool(snapshot) and not item['undone']
+            item['invoice_count']=self.connection.execute("SELECT count(*) FROM imported_invoices WHERE batch_id=?",(row['id'],)).fetchone()[0]
+            item['undo_event']={k:v for k,v in events[row['id']].items() if k!='details_json'} if item['undone'] else None
+            result.append(item)
+        return result
 
     def update_validation(self, invoice: Invoice):
         """Replace generated findings/index validity; preserve financial facts and manual findings."""

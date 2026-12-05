@@ -1,6 +1,7 @@
 """Application service shared by HTTP handlers; no global SQLite connection."""
 
 import csv
+from decimal import Decimal
 from dataclasses import replace
 from io import StringIO
 from pathlib import Path
@@ -51,7 +52,7 @@ class Application:
         with self.importer._read_archive() as archive:
             if options.get('supply_id') and options['supply_id'] not in {s.id for s in archive.list_supplies()}:
                 raise ApiError(404,'supply_not_found','Fornitura non trovata.')
-            result=build_dashboard(archive,**{k:v for k,v in options.items() if k in ('start','end','supply_id','basis','allocation')})
+            result=build_dashboard(archive,utility_filter=options.get('utility'),**{k:v for k,v in options.items() if k in ('start','end','supply_id','basis','allocation')})
         if 'utility' in options:
             utility=options['utility']
             for field in ('invoices','tariffs','discrepancies'):
@@ -65,8 +66,9 @@ class Application:
             rows=archive.list_invoices(include_inactive=options.get('include_inactive')=='1')
             if options.get('supply_id'):rows=[r for r in rows if r.supply_id==options['supply_id']]
             if options.get('utility'):rows=[r for r in rows if supplies[r.supply_id]==options['utility']]
-            if options.get('start'):rows=[r for r in rows if any(p.ends_on.strftime('%Y-%m')>=options['start'] for p in r.periods)]
-            if options.get('end'):rows=[r for r in rows if any(p.starts_on.strftime('%Y-%m')<=options['end'] for p in r.periods)]
+            if options.get('start') or options.get('end'):
+                rows=[r for r in rows if any((not options.get('start') or p.ends_on.strftime('%Y-%m')>=options['start'])
+                      and (not options.get('end') or p.starts_on.strftime('%Y-%m')<=options['end']) for p in r.periods)]
             return [invoice_view(r,supplies[r.supply_id]) for r in rows]
 
     def invoice(self,identifier):
@@ -126,15 +128,26 @@ class Application:
     def discard(self,token):
         with self.lock:return self.importer.discard(token)
 
+    def preview_undo(self,batch_id,options):
+        if options:raise ApiError(400,'invalid_undo','L’anteprima non richiede opzioni.')
+        with self.lock:return self.importer.preview_undo(batch_id)
+
+    def undo(self,batch_id,options):
+        if set(options)!={'token'} or not isinstance(options['token'],str):
+            raise ApiError(400,'invalid_undo','Conferma l’anteprima di annullamento.')
+        with self.lock:return self.importer.undo(batch_id,options['token'])
+
     def export_csv(self,query):
         rows=self.invoices(query)
         out=StringIO(newline='')
         writer=csv.writer(out,delimiter=';')
-        writer.writerow(['utenza','numero','dal','al','emissione','scadenza','fornitura_centesimi','canone_tv_centesimi','da_pagare_centesimi','stato','revisione'])
+        writer.writerow(['utenza','numero','dal','al','emissione','scadenza','fornitura_centesimi','canone_tv_centesimi','da_pagare_centesimi','unita_consumo','consumo_totale','prezzo_vendita','prezzo_variabile','indice_stampato','indice_validato','stato','revisione'])
         def safe(value):
             text=str(value)
             return "'"+text if text.startswith(('=','+','-','@','\t','\r','\n')) else text
         for row in rows:
             writer.writerow([safe(row['utility']),safe(row['number']),min(p['starts_on'] for p in row['periods']),max(p['ends_on'] for p in row['periods']),
-                             row['issued_on'],row['due_on'],row['service_total_cents'],row['tv_license_cents'],row['payable_total_cents'],row['status'],row['revision']])
+                             row['issued_on'],row['due_on'],row['service_total_cents'],row['tv_license_cents'],row['payable_total_cents'],row['consumptions'][0]['unit'] if row['consumptions'] else '',
+                             str(sum((Decimal(c['quantity']) for c in row['consumptions'] if c['band']=='total'),Decimal(0))),
+                             row['metrics']['energy'],row['metrics']['variable'],row['metrics']['index_as_printed'],row['metrics']['index_validated'],row['status'],row['revision']])
         return ('\ufeff'+out.getvalue()).encode()

@@ -12,6 +12,7 @@ Il modello comune supporta migrazioni, transazioni e precisione decimale.
 M2 include i parser Sorgenia Luce/Gas, i controlli delle discrepanze e l’importazione PDF/ZIP
 con anteprima, duplicati e revisioni. L’importazione è disponibile da Python e da comando locale.
 La dashboard è collegata alle API SQLite e include l’importazione guidata con anteprima PDF e correzioni tracciate.
+Storico, copertura e annullamento controllato delle importazioni sono disponibili nella UI.
 La distribuzione Docker seguirà nella milestone dedicata.
 Il prototipo personale esistente resta separato da questo repository.
 
@@ -65,5 +66,6 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 - [Interfaccia dei parser](docs/parsers.md)
 - [Controlli e copertura](docs/validation.md)
 - [Importazione PDF/ZIP](docs/imports.md)
+- [Copertura, storico e annullamento](docs/history.md)
 - [Migrazione privata dei dati verificati](docs/legacy-migration.md)
 - [Piano di verifica](docs/test-plan.md)

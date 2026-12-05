@@ -14,7 +14,7 @@ from energia.importer import ImportError,Upload
 from pathlib import Path
 
 UI_ROOT=Path(__file__).with_name('ui')
-ASSETS={'/assets/imports.js':('assets/imports.js','text/javascript; charset=utf-8'),'/assets/core.js':('assets/core.js','text/javascript; charset=utf-8'),
+ASSETS={'/assets/history.js':('assets/history.js','text/javascript; charset=utf-8'),'/assets/imports.js':('assets/imports.js','text/javascript; charset=utf-8'),'/assets/core.js':('assets/core.js','text/javascript; charset=utf-8'),
         '/assets/charts.js':('assets/charts.js','text/javascript; charset=utf-8'),'/':('index.html','text/html; charset=utf-8'),
         '/assets/app.js':('assets/app.js','text/javascript; charset=utf-8'),
         '/assets/styles.css':('assets/styles.css','text/css; charset=utf-8')}
@@ -63,7 +63,7 @@ class ApplicationHandler(BaseHTTPRequestHandler):
             else:raise ApiError(404,'not_found','Risorsa non trovata.')
             self._json(result,include_body=include_body)
         except ApiError as error:self._json({'error':{'code':error.code,'message':str(error)}},error.status,include_body)
-        except ImportError as error:self._json({'error':{'code':error.code,'message':str(error),'details':error.details}},409 if error.code in ('stale_preview','review_required','revision_choice_required','overlap_choice_required') else 400,include_body)
+        except ImportError as error:self._json({'error':{'code':error.code,'message':str(error),'details':error.details}},409 if error.code in ('stale_preview','review_required','revision_choice_required','overlap_choice_required','stale_undo','dependent_import','modified_import','modified_replacement','modified_document','already_undone','undo_not_available') else 404 if error.code=='import_not_found' else 400,include_body)
         except (ValueError,TypeError,KeyError,UnicodeError):self._json({'error':{'code':'invalid_input','message':'Richiesta non valida.'}},400,include_body)
         except (BrokenPipeError,ConnectionResetError):pass
         except Exception:
@@ -112,7 +112,7 @@ class ApplicationHandler(BaseHTTPRequestHandler):
         options=json.loads(content)
         if not isinstance(options,dict):raise ValueError('JSON object required')
         if path.startswith('/api/imports/'):
-            for action,handler in (('confirm',self.server.app.confirm),('corrections',self.server.app.correct)):
+            for action,handler in (('confirm',self.server.app.confirm),('corrections',self.server.app.correct),('undo-preview',self.server.app.preview_undo),('undo',self.server.app.undo)):
                 suffix='/'+action
                 if path.endswith(suffix):return handler(path[len('/api/imports/'):-len(suffix)],options)
             if path.endswith('/discard'):

@@ -12,5 +12,7 @@
   function compare(a,b){if(a==null||b==null)return {change:null,reason:'Dato non disponibile'};a=Number(a);b=Number(b);return {change:a===0?null:(b-a)/a*100,reason:a===0?'Base di confronto pari a zero':null};}
   function metric(rate,kind){return kind==='index'?rate.index:kind==='fixed'?rate.fixed:rate.variable;}
   function offsetMonth(value,delta){const [y,m]=value.split('-').map(Number),n=y*12+m-1+delta;return Math.floor(n/12)+'-'+String((n%12+12)%12+1).padStart(2,'0');}
-  return {escape,number,money,price,percent,month,date,cap,compare,metric,offsetMonth,utilityNames:{electricity:'Luce',gas:'Gas'}};
+  function monthsBetween(from,to){const values=[];for(let m=from;m<=to;m=offsetMonth(m,1)){values.push(m);if(values.length>2400)break;}return values;}
+  function pickRate(rows,key){rows=rows.filter(r=>metric(r,key)!=null);if(!rows.length)return null;const rank=Math.max(...rows.map(r=>r.quality_rank||1));const best=rows.filter(r=>(r.quality_rank||1)===rank);const values=new Set(best.map(r=>Number(metric(r,key))));return values.size===1?best.at(-1):null;}
+  return {monthsBetween,pickRate,escape,number,money,price,percent,month,date,cap,compare,metric,offsetMonth,utilityNames:{electricity:'Luce',gas:'Gas'}};
 });

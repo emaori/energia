@@ -65,6 +65,43 @@ def allocations(invoice,estimate=False):
     return {},{m:0 for m in weights} if invoice.tv_license_cents==0 else {},False
 
 
+def quantity_points(rows,utilities,estimate=False):
+    groups=defaultdict(list)
+    missing=set()
+    for row in rows:
+        u=utilities[row.supply_id]
+        for c in row.consumptions:
+            if c.band!='total':continue
+            p=next((p for p in row.periods if p.id==c.period_id),None)
+            start=p.starts_on if p else min(p.starts_on for p in row.periods)
+            end=p.ends_on if p else max(p.ends_on for p in row.periods)
+            weights={m:(min(month_bounds(m)[1],end)-max(month_bounds(m)[0],start)).days+1 for m in month_keys(start,end)}
+            if len(weights)>1 and not estimate:
+                missing.update((u,m) for m in weights);continue
+            method='reconstructed' if c.kind=='reconstructed' or c.source.method=='reconstructed' else 'estimated' if c.kind=='estimated' else 'document'
+            rank={'document':3,'estimated':2,'reconstructed':1}[method]
+            if len(weights)>1:
+                step=D(1).scaleb(min(c.quantity.as_tuple().exponent,0))
+                values={m:D(v)*step for m,v in split_cents(int(c.quantity/step),weights).items()}
+                method='estimated';rank=1
+            else:values={next(iter(weights)):c.quantity}
+            for m,value in values.items():
+                ma,mb=month_bounds(m)
+                groups[(row.supply_id,u,m,max(ma,start),min(mb,end))].append((rank,value,method))
+    result={}
+    for (_,u,m,_,_),values in groups.items():
+        highest=max(v[0] for v in values)
+        best=[v for v in values if v[0]==highest]
+        entry=result.setdefault((u,m),{'quantity':D(0),'methods':set()})
+        entry['quantity']+=sum((v[1] for v in best),D(0));entry['methods'].update(v[2] for v in best)
+    for key in missing:result.setdefault(key,{'quantity':D(0),'methods':set()})['missing']=True
+    for entry in result.values():
+        methods=entry.pop('methods')
+        entry['method']=next(iter(methods)) if len(methods)==1 else 'mixed'
+        if entry.get('missing'):entry['quantity']=None
+    return result
+
+
 def rates(invoice):
     rows=invoice.charges
     quantity=sum((r.quantity for r in invoice.consumptions if r.band=='total'),D(0))
@@ -78,7 +115,7 @@ def rates(invoice):
     components['vat']=sum(t.amount_cents for t in invoice.taxes if t.kind=='vat')
     def unit_price(kind,amount):
         t=tariff(kind)
-        return (t.value,'document') if t else ((D(amount)/quantity/100,'reconstructed') if quantity else (None,'missing'))
+        return (t.value,t.source.method) if t else ((D(amount)/quantity/100,'reconstructed') if quantity else (None,'missing'))
     energy,energy_source=unit_price('energy',components['energy'])
     network,network_source=unit_price('network',components['network'])
     variable=tariff('variable_total')
@@ -94,6 +131,7 @@ def rates(invoice):
                 index_as_printed=index.value if index else None,index_validated=bool(index and index.is_validated),
                 fixed=D(fixed)/len(months)/100 if whole else None,
                 energy_fixed=D(components['energy_fixed'])/len(months)/100 if whole else None,
+                quality_rank=3 if energy_source in ('document','manual','synthetic') and network_source in ('document','manual','synthetic') else 1,
                 source_methods={'energy':energy_source,'network':network_source,'fixed':'reconstructed'},components=components,
                 pdf_url=pdf_url(invoice.id),revision=invoice.revision)
 
@@ -108,11 +146,11 @@ def invoice_view(invoice,utility):
     return result
 
 
-def build_dashboard(archive,*,start=None,end=None,supply_id=None,basis='consumption',allocation='none'):
+def build_dashboard(archive,*,start=None,end=None,supply_id=None,basis='consumption',allocation='none',utility_filter=None):
     supplies=archive.list_supplies()
     utility={s.id:s.utility for s in supplies}
     all_rows=archive.list_invoices()
-    rows=[r for r in all_rows if supply_id is None or r.supply_id==supply_id]
+    rows=[r for r in all_rows if (supply_id is None or r.supply_id==supply_id) and (utility_filter is None or utility[r.supply_id]==utility_filter)]
     all_months=sorted({m for r in all_rows for m in period_days(r)})
     if not all_months:
         return dict(supplies=primitive(supplies),invoices=[],tariffs=[],monthly=[],annual=[],discrepancies=[],imports=archive.import_history(),
@@ -130,9 +168,6 @@ def build_dashboard(archive,*,start=None,end=None,supply_id=None,basis='consumpt
         u=utility[row.supply_id]
         weights=period_days(row)
         service,tv,estimated=allocations(row,allocation=='days')
-        if basis!='consumption':
-            reference=(row.issued_on if basis=='issue' else row.due_on).strftime('%Y-%m')
-            service={reference:row.service_total_cents};tv={reference:row.tv_license_cents};weights={reference:1};estimated=False
         relevant=[m for m in weights if start<=m<=end]
         if not relevant:continue
         selected.append(row)
@@ -154,35 +189,17 @@ def build_dashboard(archive,*,start=None,end=None,supply_id=None,basis='consumpt
             ann[u+'_cents']+=service.get(m,0)
             ann['tv_cents']+=tv.get(m,0)
             if m not in service:ann['unallocated_invoice_ids'].add(row.id)
-        # Consumption always follows its documented period, regardless of payment dates.
-        for c in row.consumptions:
-            if c.band!='total':continue
-            p=next((p for p in row.periods if p.id==c.period_id),None)
-            cm={m:w for m,w in period_days(row).items()} if p is None else {m:(min(month_bounds(m)[1],p.ends_on)-max(month_bounds(m)[0],p.starts_on)).days+1 for m in month_keys(p.starts_on,p.ends_on)}
-            for m,w in cm.items():
-                if m not in monthly:continue
-                if len(cm)==1 or allocation=='days':
-                    quantity=c.quantity if len(cm)==1 else c.quantity*D(w)/sum(cm.values())
-                    monthly[m][u]['quantity']+=quantity
-                    totals[u]['quantity']+=quantity
-                    monthly[m][u]['estimated']|=len(cm)>1
-                else:monthly[m][u]['quantity_missing']=True
     covers={}
     for u in UTILITIES:
         ur=[r for r in rows if utility[r.supply_id]==u]
         cov=coverage(ur,a,b)
         covers[u]={**primitive(cov),'complete':cov.complete,'invoice_count':len(ur)}
     # Rolling prior-year estimates are secondary to actual archived documents.
-    raw_months={}
+    current_quantities=quantity_points(selected,utility,allocation=='days')
+    previous_quantities=quantity_points(rows,utility)
     legacy_previous={}
     for row in rows:
         u=utility[row.supply_id]
-        for c in row.consumptions:
-            if c.band=='total':
-                p=next((p for p in row.periods if p.id==c.period_id),None)
-                if p and p.starts_on.strftime('%Y-%m')==p.ends_on.strftime('%Y-%m'):
-                    m=p.starts_on.strftime('%Y-%m')
-                    raw_months[(u,m)]=raw_months.get((u,m),D(0))+c.quantity
         legacy=row.attributes.get('legacy_record',{})
         old=legacy.get('previous_year_same_month',{})
         value=old.get('consumption_kwh' if u=='electricity' else 'consumption_smc')
@@ -194,34 +211,61 @@ def build_dashboard(archive,*,start=None,end=None,supply_id=None,basis='consumpt
             if not entry['invoice_ids']:
                 entry['service_cents']=entry['tv_cents']=entry['quantity']=None
             elif entry['quantity_missing']:entry['quantity']=None
+            point=current_quantities.get((u,m))
+            entry['quantity']=point['quantity'] if point else None
+            entry['quantity_method']=point['method'] if point else None
             entry['known_service_cents']=entry['service_cents']
             if entry['missing']:entry['service_cents']=None
-            previous=raw_months.get((u,prior),legacy_previous.get((u,m)))
+            previous_point=previous_quantities.get((u,prior))
+            previous=previous_point['quantity'] if previous_point and previous_point['quantity'] is not None else legacy_previous.get((u,m))
             entry['previous_quantity']=previous
-            entry['previous_method']='document' if (u,prior) in raw_months else 'reconstructed' if previous is not None else None
+            entry['previous_method']=previous_point['method'] if previous_point and previous_point['quantity'] is not None else 'reconstructed' if previous is not None else None
             ur=[r for r in rows if utility[r.supply_id]==u]
             ma,mb=month_bounds(m)
             entry['coverage_complete']=coverage(ur,ma,mb).complete
         complete=all(record[u]['coverage_complete'] and record[u]['invoice_ids'] and not record[u]['missing'] for u in UTILITIES)
         record['complete']=bool(complete)
+        record['estimated']=any(record[u]['estimated'] for u in UTILITIES)
         record['known_service_cents']=sum(record[u]['known_service_cents'] or 0 for u in UTILITIES)
         record['total_cents']=record['known_service_cents'] if complete else None
+    for u in UTILITIES:
+        quantities=[r[u]['quantity'] for r in monthly.values() if r[u]['quantity'] is not None]
+        totals[u]['quantity']=sum(quantities,D(0)) if quantities else None
+        totals[u]['quantity_partial']=any(r[u]['invoice_ids'] and r[u]['quantity'] is None for r in monthly.values())
+    if basis!='consumption':
+        annual={}
+        for row in selected:
+            reference=(row.issued_on if basis=='issue' else row.due_on).strftime('%Y-%m')
+            record=annual.setdefault(reference[:4],{'year':int(reference[:4]),'electricity_cents':0,'gas_cents':0,'tv_cents':0,
+                                                   'unallocated_invoice_ids':set(),'months':{u:set() for u in UTILITIES}})
+            u=utility[row.supply_id]
+            record[u+'_cents']+=row.service_total_cents;record['tv_cents']+=row.tv_license_cents
+            record['months'][u].add(reference)
     # Header totals are authoritative for whole years even without monthly allocations.
     for year,record in annual.items():
+        header_tv=0
         for u in UTILITIES:
             if basis=='consumption':
                 included=[r for r in selected if utility[r.supply_id]==u and all(p.starts_on.year==int(year) and p.ends_on.year==int(year) and p.starts_on>=a and p.ends_on<=b for p in r.periods)]
                 crossing=[r for r in selected if utility[r.supply_id]==u and any(p.starts_on.year!=p.ends_on.year or p.starts_on<a or p.ends_on>b for p in r.periods)]
                 if allocation=='none':
                     record[u+'_cents']=sum(r.service_total_cents for r in included)
+                    header_tv+=sum(r.tv_license_cents for r in included)
                     record['unallocated_invoice_ids'].difference_update(r.id for r in included)
                     record['unallocated_invoice_ids'].update(r.id for r in crossing)
+        if basis=='consumption' and allocation=='none':record['tv_cents']=header_tv
         record['total_cents']=record['electricity_cents']+record['gas_cents']
         record['months']={u:sorted(v) for u,v in record['months'].items()}
         record['unallocated_invoice_ids']=sorted(record['unallocated_invoice_ids'])
-        record['complete']=all(len(record['months'][u])==12 for u in UTILITIES) and not record['unallocated_invoice_ids']
+        by_id={r.id:r for r in rows}
+        record['unallocated_by_utility']={u:[i for i in record['unallocated_invoice_ids'] if utility[by_id[i].supply_id]==u] for u in UTILITIES}
+        record['complete_by_utility']={u:len(record['months'][u])==12 and not record['unallocated_by_utility'][u] for u in UTILITIES}
+        if basis=='consumption':
+            for u in UTILITIES:
+                record['complete_by_utility'][u] &= coverage([r for r in rows if utility[r.supply_id]==u],date(int(year),1,1),date(int(year),12,31)).complete
+        record['complete']=all(record['complete_by_utility'].values())
     tariffs=[{**primitive(rates(r)),'utility':utility[r.supply_id]} for r in rows]
-    tariffs.sort(key=lambda r:(r['end'],r['issued_on'],r['invoice_id']))
+    tariffs.sort(key=lambda r:(r['end'],r['quality_rank'],r['issued_on'],r['invoice_id']))
     latest={u:next((r for r in reversed(tariffs) if r['utility']==u),None) for u in UTILITIES}
     issues=[{'invoice_id':r.id,'utility':utility[r.supply_id],'month':max(period_days(r)),'pdf_url':pdf_url(r.id),**primitive(d)} for r in selected for d in r.discrepancies]
     return primitive(dict(supplies=supplies,invoices=[invoice_view(r,utility[r.supply_id]) for r in selected],tariffs=tariffs,

@@ -55,6 +55,15 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(march['gas']['missing'])
         self.assertEqual(result['unallocated_invoice_ids'],['gas-mar-apr'])
 
+    def test_issue_and_due_annual_totals_group_all_selected_consumption_invoices(self):
+        for basis in ('issue','due'):
+            result=self.get('/api/dashboard?basis='+basis)
+            self.assertEqual(sum(r['total_cents'] for r in result['annual']),30733)
+            self.assertEqual(len(result['invoices']),5)
+        result=self.get('/api/dashboard?utility=electricity')
+        self.assertEqual(result['stats']['gas']['invoice_count'],0)
+        self.assertTrue(all(r['utility']=='electricity' for r in result['tariffs']))
+
     def test_partial_month_filter_never_assigns_the_entire_bimonthly_bill(self):
         result=self.get('/api/dashboard?start=2030-03&end=2030-03')
         self.assertEqual(result['stats']['gas']['service_cents'],0)

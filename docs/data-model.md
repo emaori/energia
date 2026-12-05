@@ -66,3 +66,5 @@ Ogni aggiornamento, incluse le istruzioni DDL, è transazionale. Versioni future
 Il backup prima degli aggiornamenti applicativi è previsto nel task dedicato; questo comando non implementa ancora il backup.
 
 La migrazione 2 aggiunge `import_batches` e `imported_invoices`, per cronologia e legami di sostituzione. `Archive(..., read_only=True)` valida anche lo schema 1 senza aggiornarlo.
+
+La migrazione 3 aggiunge l’impronta delle importazioni e `import_events`. Gli annullamenti sono tracciati, senza eliminare PDF o fatture; vedere [storico](history.md).

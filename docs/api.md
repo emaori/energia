@@ -16,7 +16,9 @@ non viene aggiornato fino alla prima scrittura confermata.
 | `GET /api/tariffs` | Serie e componenti tariffarie |
 | `GET /api/discrepancies` | Discrepanze con riferimenti alla fattura |
 | `GET /api/exports/invoices.csv` | Esportazione delle fatture filtrate, importi in centesimi |
-| `GET /api/imports` | Cronologia delle importazioni |
+| `GET /api/imports` | Cronologia, stato di annullamento e disponibilità della verifica |
+| `POST /api/imports/{batch_id}/undo-preview` | Anteprima protetta dell’annullamento |
+| `POST /api/imports/{batch_id}/undo` | Conferma con token dell’anteprima |
 | `POST /api/imports/preview` | Multipart: file PDF/ZIP nel campo ripetibile `files`; `supply_mapping` JSON facoltativo |
 | `GET /api/imports/{token}/files/{file_token}/pdf` | PDF temporaneo dell’anteprima, senza scritture |
 | `POST /api/imports/{token}/corrections` | Lista di correzioni motivate, con nuova anteprima |
@@ -25,6 +27,8 @@ non viene aggiornato fino alla prima scrittura confermata.
 
 Filtri: `start`/`end` in `AAAA-MM`, `supply_id`, `utility=electricity|gas`,
 `basis=consumption|issue|due` e `allocation=none|days`.
+Il periodo generale seleziona la competenza dei consumi; `basis` cambia il raggruppamento annuo
+senza perdere le fatture selezionate con emissione/scadenza in altri mesi.
 Anni e limiti del periodo provengono dall’archivio. I filtri sconosciuti o ripetuti sono rifiutati.
 Gli endpoint di riepilogo non restituiscono percorsi locali assoluti.
 

@@ -41,7 +41,7 @@ def run(screenshots=None):
                 page.locator('#apply-range').click()
                 expect(page.locator('#archive-count')).to_have_text('1 fattura visualizzata')
                 expect(page.locator('#compare-from')).to_have_value('luce-mar-r2')
-                expect(page.locator('#tariff-chart .chart-point')).to_have_count(2)
+                expect(page.locator('#tariff-chart .chart-point')).to_have_count(3)
                 page.locator('#desktop-nav a[href="#gas"]').click()
                 page.get_by_role('link',name='Tariffe',exact=True).click()
                 page.locator('#tariff-metric').select_option('index')
@@ -66,7 +66,7 @@ def run(screenshots=None):
                 for width in (320,390):
                     mobile=browser.new_page(viewport={'width':width,'height':844},is_mobile=True,has_touch=True)
                     mobile.on('pageerror',lambda error:errors.append(str(error)))
-                    for route in ('overview','luce/tariffe','gas/bollette','discrepanze'):
+                    for route in ('overview','luce/tariffe','gas/bollette','discrepanze','importa','storico'):
                         mobile.goto(base+'/#'+route)
                         expect(mobile.locator('#page-content')).to_have_attribute('aria-busy','false')
                         assert mobile.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),(width,route)
@@ -100,6 +100,19 @@ def run(screenshots=None):
                 assert saved['consumptions'][0]['quantity']=='101.0000'
                 assert page.request.get(base+saved['pdf_url']).body()==content
                 if screenshots:page.screenshot(path=str(Path(screenshots)/'desktop-import-complete.png'),full_page=True)
+                # Undo is explicit and the original PDF remains accessible afterwards.
+                page.goto(base+'/#storico')
+                page.get_by_role('button',name='Annulla importazione',exact=True).click()
+                expect(page.locator('#month-dialog')).to_contain_text('I PDF e lo storico resteranno disponibili.')
+                page.get_by_role('button',name='Conferma annullamento',exact=True).click()
+                expect(page.locator('#month-dialog')).not_to_be_visible()
+                expect(page.locator('#page-content')).to_contain_text('PDF e storico conservati')
+                page.locator('#history-status').select_option('voided')
+                expect(page.locator('#page-content')).to_contain_text('V000000009999')
+                result=page.request.get(base+'/api/invoices/'+saved['id']).json()
+                assert result['status']=='voided'
+                assert page.request.get(base+saved['pdf_url']).body()==content
+                if screenshots:page.screenshot(path=str(Path(screenshots)/'desktop-history.png'),full_page=True)
                 assert not errors,errors
                 browser.close()
                 print('Browser: desktop/mobile, independent tariff filters, PDF, theme and gaps passed')

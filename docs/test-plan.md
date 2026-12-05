@@ -38,6 +38,10 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | Browser sintetico | Desktop/mobile 320 e 390 px; filtri tariffari indipendenti, tema e assenza di overflow |
 | Correzioni manuali | Valori originali, motivazione, pagina e provenienza conservati; nuova anteprima ricontrollata |
 | Importazione browser | Upload, PDF affiancato, correzione e conferma con aggiornamento della dashboard |
+| Copertura reale | Giorni mancanti anche con 12 mesi, ripartizioni documentate e stime con centesimi conservati |
+| Preferenza fonti | Consumi e tariffe documentati prevalgono su ricostruzioni dello stesso periodo |
+| Annullamento | Ripristino versione precedente, dipendenze, modifiche successive, snapshot assente e rollback verificati |
+| Storico browser | Annullamento confermato, stato aggiornato e PDF ancora disponibile |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.

@@ -37,3 +37,5 @@ Controlla desktop, mobile 320/390 px, filtri indipendenti, PDF, tema e assenza d
 L’opzione `--screenshots /percorso/temporaneo` salva soltanto schermate sintetiche.
 In ambienti musl/Alpine usare un ambiente browser compatibile separato; il test è verificato
 anche nell’immagine Ubuntu ufficiale di Playwright. I browser non sono dipendenze del servizio.
+
+La vista Storico e il controllo della ripartizione per giorni sono descritti in [copertura e annullamento](history.md).

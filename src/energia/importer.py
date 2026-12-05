@@ -120,12 +120,12 @@ def _semantic(invoice):
 
 def _fingerprint(archive):
     digest=sha256()
-    tables=('documents','provenance','supplies','contracts','invoices','periods','consumptions','tariffs','charges','taxes','discrepancies','import_batches','imported_invoices')
+    tables=('documents','provenance','supplies','contracts','invoices','periods','consumptions','tariffs','charges','taxes','discrepancies','import_batches','imported_invoices','import_events')
     available={r[0] for r in archive.connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     for table in tables:
         if table not in available:continue
         for row in archive.connection.execute(f'SELECT * FROM {table} ORDER BY rowid'):
-            digest.update(table.encode()+json_text(tuple(row)).encode())
+            digest.update(table.encode()+json_text(tuple(row[k] for k in row.keys() if k!='undo_snapshot_json')).encode())
     return digest.hexdigest()
 
 
@@ -135,6 +135,7 @@ class Importer:
         self.registry=registry if registry is not None else ParserRegistry(sorgenia_parsers())
         self.limits=limits
         self._plans={}
+        self._undo_plans={}
         self._check_root()
 
     def _check_root(self):
@@ -217,7 +218,7 @@ class Importer:
             old_invoices=archive.list_invoices(include_inactive=True)
             supplies={s.id:s for s in archive.list_supplies()}
             documents={d.sha256:d for d in archive.list_documents()}
-            mapping={k:v for batch in archive.import_history() for k,v in batch['details'].get('supply_mapping',{}).items()}
+            mapping={k:v for batch in archive.import_history() if not batch['undone'] for k,v in batch['details'].get('supply_mapping',{}).items()}
             mapping.update(supply_mapping or {})
             seen={}
             for upload,error in expanded:
@@ -470,6 +471,7 @@ class Importer:
                     contracts={c.id:c for c in archive.list_contracts()}
                     existing=archive.list_invoices(include_inactive=True)
                     inserted=[]
+                    restored_statuses={}
                     for item in items:
                         batch=item.result.batch
                         self._write_pdf(batch.document.path,item.content,batch.document.sha256,created)
@@ -493,6 +495,7 @@ class Importer:
                                 old=next((r for r in existing if r.id==previous),None)
                                 if old is None or old.status!='active' or (old.supply_id,old.supplier)!=(row.supply_id,row.supplier):
                                     raise ImportError('invalid_replacement','Replacement target is no longer compatible')
+                                restored_statuses[old.id]=old.status
                                 archive.set_invoice_status(old.id,'superseded')
                                 existing=[replace(r,status='superseded') if r.id==old.id else r for r in existing]
                             versions=[r.revision for r in existing if (r.supply_id,r.supplier,r.number)==(row.supply_id,row.supplier,row.number)]
@@ -510,6 +513,8 @@ class Importer:
                     known={(r.id,d.code) for r in existing for d in r.discrepancies if d.severity in ('warning','error')}
                     if not accept_warnings and any((r.invoice.id,'validation:'+f.code) not in known for r in results for f in r.findings if f.severity in ('warning','error')):
                         raise ImportError('review_required','Combined archive introduces warnings; preview and acknowledge them')
+                    from energia.history import store_undo_snapshot
+                    store_undo_snapshot(archive,batch_id,inserted,restored_statuses)
                     summaries=self._summaries(archive.list_invoices(),supplies)
             del self._plans[token]
             return {'batch_id':batch_id,'inserted':len(inserted),'skipped':len(plan.items)-len(items),
@@ -518,6 +523,14 @@ class Importer:
             for path in reversed(created):
                 path.unlink(missing_ok=True)
             raise
+
+    def preview_undo(self,batch_id):
+        from energia.history import preview_undo
+        return preview_undo(self,batch_id)
+
+    def undo(self,batch_id,token):
+        from energia.history import undo
+        return undo(self,batch_id,token)
 
     def _write_pdf(self,relative,content,digest,created):
         if not _safe_name(relative) or sha256(content).hexdigest()!=digest:

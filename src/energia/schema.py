@@ -119,7 +119,19 @@ IMPORT_STATEMENTS = (
         PRIMARY KEY(batch_id,invoice_id)
     ) STRICT""",
 )
-MIGRATIONS = (Migration(1, "initial_archive", INITIAL_STATEMENTS), Migration(2, "import_history", IMPORT_STATEMENTS))
+UNDO_STATEMENTS = (
+    "ALTER TABLE import_batches ADD COLUMN undo_snapshot_json TEXT",
+    """CREATE TABLE import_events (
+        id TEXT PRIMARY KEY,
+        batch_id TEXT NOT NULL REFERENCES import_batches(id),
+        event TEXT NOT NULL CHECK(event='undone'),
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        details_json TEXT NOT NULL,
+        UNIQUE(batch_id,event)
+    ) STRICT""",
+)
+MIGRATIONS = (Migration(1, "initial_archive", INITIAL_STATEMENTS), Migration(2, "import_history", IMPORT_STATEMENTS),
+              Migration(3, "import_undo", UNDO_STATEMENTS))
 
 
 def verify_readonly(connection):
