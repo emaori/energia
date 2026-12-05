@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "energia-bollette"
+version = "0.1.0.dev0"
+description = "Archivio personale di bollette luce e gas"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/emaori/energia"
+
+[project.scripts]
+energia = "energia.__main__:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["energia*"]
+
+[tool.setuptools.package-data]
+energia = ["ui/index.html", "ui/assets/app.js", "ui/assets/styles.css"]

@@ -1,0 +1,55 @@
+# Local archives and generated invoice data
+/data/
+/originals/
+/sources/
+/backups/
+/private/
+/local/
+screenshots/
+downloads/
+uploads/
+**/data.js
+*.[pP][dD][fF]
+*.[cC][sS][vV]
+*.[jJ][sS][oO][nN]
+*.sqlite
+*.sqlite3
+*.db
+*-wal
+*-shm
+*-journal
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Credentials and machine-specific settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*
+secrets/
+.ssh/
+
+# Python and build outputs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.coverage
+.pytest_cache/
+
+# Local tools and operating systems
+node_modules/
+.DS_Store
+._*
+.idea/
+.vscode/
+*.log

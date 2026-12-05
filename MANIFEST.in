@@ -1,0 +1,11 @@
+global-exclude *.[pP][dD][fF] *.[cC][sS][vV] *.[jJ][sS][oO][nN] data.js
+global-exclude *.sqlite *.sqlite3 *.db *-wal *-shm *-journal
+global-exclude *.zip *.tar *.tar.gz *.tgz
+global-exclude .env .env.* *.pem *.key *.p12 *.pfx credentials*
+global-exclude *.pyc *.pyo
+prune data
+prune originals
+prune sources
+prune backups
+prune private
+prune local

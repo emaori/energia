@@ -1,0 +1,18 @@
+# Piano di verifica
+
+Eseguire `make check` prima di concludere una modifica.
+
+| Verifica | Risultato atteso |
+| --- | --- |
+| Avvio con `make dev` | UI raggiungibile sulla porta 8097; eventuale sito sulla 8096 resta attivo |
+| `GET /api/health` | Stato ok e versione dell’applicazione |
+| UI e risorse CSS/JS | Risposte HTTP 200 con tipo di contenuto corretto |
+| Percorsi privati o sconosciuti | HTTP 404; nessun elenco di directory |
+| `HEAD` | Intestazioni coerenti, senza corpo |
+| Esclusioni Git | PDF, dati, database, backup e credenziali ignorati; codice e documentazione ammessi |
+| Contesto Docker | Sono ammessi solo metadati e sorgenti; file personali esclusi anche sotto src/ |
+| Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
+
+I test HTTP usano una porta temporanea assegnata dal sistema.
+Le verifiche del contesto Docker e del package vanno ripetute quando cambiano le regole di distribuzione.
+Il repository usa esclusivamente dati di prova sintetici.
