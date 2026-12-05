@@ -98,3 +98,12 @@ I prezzi medi dello scontrino restano distinti dai prezzi esatti delle righe.
 Date e identificativi vengono dal documento; non è imposto un anno o un numero di mesi.
 Un periodo esplicito prevale sul nome del mese. Formati diversi o campi essenziali assenti
 producono un errore esplicito. La compatibilità non si estende automaticamente a tutti i formati Sorgenia.
+
+## Sorgenia Gas
+
+`SorgeniaGasParser` usa le righe con layout per mantenere separati scaglioni, quote e basi IVA.
+PSV e Fee del box restano valori stampati distinti dal prezzo esatto fatturato nelle righe di vendita.
+Le letture conservano data, mc, Smc, coefficiente e pagina, anche se la numerazione diminuisce.
+Conversione C e potere calorifico sono conservati nei metadati con la pagina di origine;
+se assenti restano `None`. Non si calcola il consumo sottraendo automaticamente le letture.
+Periodi espliciti multipli sono conservati, senza limitare l’archivio ai dodici mesi iniziali.
