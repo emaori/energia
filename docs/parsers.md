@@ -7,7 +7,7 @@ Non scrive file né apre il database. Il salvataggio spetterà all’importatore
 ## Contratto
 
 Ogni modulo implementa `InvoiceParser`, con `id` stabile (es. `sorgenia.electricity`) e
-`version` esplicita. Il registro parte vuoto: i parser Sorgenia saranno aggiunti nei task dedicati.
+`version` esplicita. Il registro generico parte vuoto. `energia.parsers.sorgenia.sorgenia_parsers()` restituisce i parser incorporati disponibili.
 
 | Metodo | Input → output | Responsabilità |
 | --- | --- | --- |
@@ -88,3 +88,13 @@ Un errore di un parser non provoca un tentativo silenzioso con un altro.
 Il controllo del contenuto avviene dopo la decompressione: questi limiti non sostituiscono
 limiti di memoria e tempo del processo per upload non fidati, da prevedere nella distribuzione server.
 Riferimento: [estrazione testo con pypdf](https://pypdf.readthedocs.io/en/stable/user/extract-text.html).
+
+## Sorgenia Luce
+
+`SorgeniaElectricityParser` supporta PDF completi con Scontrino dell’energia, Box dell’offerta
+ed Elementi di dettaglio. Legge anche le fixture dimostrative del progetto.
+Conserva fasce F1/F2/F3, letture, singole quote, imposte e componenti del box, anche su più pagine.
+I prezzi medi dello scontrino restano distinti dai prezzi esatti delle righe.
+Date e identificativi vengono dal documento; non è imposto un anno o un numero di mesi.
+Un periodo esplicito prevale sul nome del mese. Formati diversi o campi essenziali assenti
+producono un errore esplicito. La compatibilità non si estende automaticamente a tutti i formati Sorgenia.
