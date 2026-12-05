@@ -8,14 +8,16 @@ Il supporto iniziale previsto riguarda PDF Sorgenia completi degli elementi di d
 
 Il repository contiene server locale, UI iniziale, archivio SQLite e generatore di dati sintetici per demo e test.
 Il modello comune supporta migrazioni, transazioni e precisione decimale.
-Importazione PDF, collegamento della dashboard al database e distribuzione Docker saranno aggiunti nei task successivi.
+È disponibile l’interfaccia estendibile dei parser, con lettura PDF locale e provenienza dei dati.
+I parser Sorgenia e l’importazione PDF saranno aggiunti nei task successivi.
+Seguiranno il collegamento della dashboard al database e la distribuzione Docker.
 Il prototipo personale esistente resta separato da questo repository.
 
 ## Sviluppo rapido
 
 Servono Python 3.11+ con SQLite 3.37+ e Make. Per verificare anche la sintassi JavaScript serve Node.js.
 Avvio, SQLite e generazione della demo usano la standard library.
-I test PDF usano pypdf, installabile con l’extra `test`.
+La lettura dei PDF usa pypdf, installato con il package.
 
 ```sh
 git clone https://github.com/emaori/energia.git
@@ -37,7 +39,7 @@ Per le verifiche di sviluppo:
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -e ".[test]"
+python -m pip install -e .
 make check
 ```
 
@@ -56,5 +58,6 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 - [Struttura e comandi di sviluppo](docs/development.md)
 - [Modello dati e SQLite](docs/data-model.md)
 - [Demo e fixture sintetiche](docs/synthetic-data.md)
+- [Interfaccia dei parser](docs/parsers.md)
 - [Migrazione privata dei dati verificati](docs/legacy-migration.md)
 - [Piano di verifica](docs/test-plan.md)

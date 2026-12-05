@@ -4,6 +4,7 @@
 
 ```text
 src/energia/              Modello, archivio e server di sviluppo
+src/energia/parsers/      Contratto, registro e lettura PDF; moduli dei fornitori separati
 src/energia/ui/           HTML, CSS e JavaScript senza build
 tests/                  Verifiche HTTP e isolamento dei file personali
 docs/                   Documentazione nello stesso repository
@@ -26,13 +27,14 @@ La UI è inclusa anche nel package Python; i file personali non sono risorse del
 Per installare il package in un ambiente Python dotato di pip: `python3 -m pip install .`.
 Dopo l’installazione, `energia --port 8097` avvia lo stesso server di sviluppo.
 
-I test richiedono l’extra `test`: installare `python3 -m pip install -e ".[test]"`
+Installare il package con pypdf: `python3 -m pip install -e .`
 in un ambiente virtuale. Per usare un interprete specifico: `make check PYTHON=.venv/bin/python`.
 
 ## Evoluzione
 
 Il database usa la standard library sqlite3. Vedere [modello dati](data-model.md).
-Il server web di sviluppo non apre ancora l’archivio: API e parser saranno introdotti nei task dedicati.
+Il server web di sviluppo non apre ancora l’archivio: le API e i parser Sorgenia effettivi saranno introdotti nei task dedicati.
+L’interfaccia comune e il registro sono descritti in [parser](parsers.md).
 Mantenere separati parser per fornitore, modello comune, controlli e UI.
 Includere soltanto fixture sintetiche quando vengono aggiunti test di importazione.
 Il volume dell’archivio e le relative migrazioni non devono entrare nei package o nelle immagini.

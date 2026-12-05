@@ -1,0 +1,90 @@
+# Parser dei fornitori
+
+L’API pubblica è in `energia.parsers`. La pipeline legge il PDF localmente con pypdf,
+poi esegue riconoscimento, estrazione e normalizzazione. Non usa AI, OCR o servizi esterni.
+Non scrive file né apre il database. Il salvataggio spetterà all’importatore.
+
+## Contratto
+
+Ogni modulo implementa `InvoiceParser`, con `id` stabile (es. `sorgenia.electricity`) e
+`version` esplicita. Il registro parte vuoto: i parser Sorgenia saranno aggiunti nei task dedicati.
+
+| Metodo | Input → output | Responsabilità |
+| --- | --- | --- |
+| `detect` | `PdfInput` → `Detection` | Riconoscere fornitore e formato; rispondere `match`, `no_match` o `missing_details` |
+| `extract` | `PdfInput` → `ExtractedFields` | Estrarre campi e avvisi specifici del fornitore, senza inventare dati assenti |
+| `normalize` | `ExtractedFields`, `ParseContext` → `NormalizedBatch` | Convertire in Document, Supply, Contract, Invoice e relativi dettagli del modello comune |
+
+`PdfInput` contiene byte originali, testo per pagina e testo con layout conservato.
+Le pagine sono tuple indicizzate da zero; `context.source(page, locator)` usa invece pagine **da 1**.
+Il documento ha SHA-256, dimensioni e percorso suggerito `originals/<sha256>.pdf`.
+La lettura non crea quel file. Il nome originale è solo un metadato.
+
+`ExtractedFields.data` è una mappa con chiavi stringa, interna al parser.
+Gli avvisi sono una tupla di stringhe. Per campi indispensabili assenti anche dopo il riconoscimento,
+sollevare `ParseError("missing_details", "Required detail is missing")`.
+Messaggi e avvisi non devono contenere dati personali o estratti della fattura.
+
+`NormalizedBatch` contiene un documento, tuple di forniture, contratti e fatture.
+Può rappresentare più fatture nello stesso PDF. Un contratto non disponibile può essere omesso;
+la fattura avrà `contract_id=None`. I metadati specifici restano in `attributes` o `details`.
+Usare identificativi deterministici: stessa fattura riletta con la stessa versione, stessi ID.
+La gestione di duplicati e revisioni nell’archivio spetterà all’importatore.
+
+## Provenienza e precisione
+
+Ogni entità dotata di `source` deve indicare documento, pagina, posizione leggibile e
+firma `parser_id@version`, creata da `context.source(2, "Elementi di dettaglio / vendita")`.
+Un dato ricostruito deve usare `method="reconstructed"`, mantenendo pagina e motivo nel locator.
+Non usare la provenienza manuale predefinita. Il registro controlla anche riferimenti a forniture,
+contratti e periodi, unità dei consumi e identificativi duplicati nel batch.
+La versione viene salvata anche in `invoice.attributes["parser"]`.
+
+Importi finali in centesimi; prezzi, quantità e aliquote in `Decimal`, preservando gli zeri stampati.
+Non correggere silenziosamente valori discordanti. Conservare il valore originale,
+marcare le tariffe non validate e descrivere l’anomalia con `Discrepancy`.
+Il registro verifica il contratto tecnico; la riconciliazione economica è un controllo separato.
+
+## Uso e aggiunta di un fornitore
+
+```python
+from energia.parsers import ParserRegistry, read_pdf
+
+registry = ParserRegistry([MyProviderParser()])
+pdf = read_pdf(uploaded_bytes, original_name="fattura.pdf")
+result = registry.parse(pdf)
+# result.parser_id, result.parser_version, result.warnings
+# result.batch.document / supplies / contracts / invoices
+```
+
+Aggiungere un modulo con i tre metodi e registrare esplicitamente l’istanza nell’applicazione.
+Non occorre modificare modello, calcoli o UI. Non vengono caricati plugin da upload o moduli esterni automaticamente.
+I parser devono essere senza stato tra documenti e non effettuare scritture o chiamate di rete.
+Aumentare la versione quando cambia l’interpretazione dei dati o il formato supportato.
+
+Un esempio completo e verificato è `AlphaParser` in [test_parsers.py](../tests/test_parsers.py):
+`BetaParser` aggiunge un secondo fornitore Gas usando la stessa pipeline e lo stesso SQLite.
+Usare soltanto PDF sintetici nei test pubblici. Coprire formato completo, dettagli mancanti,
+precisione, provenienza e differenze rispetto ai valori attesi.
+
+## Errori espliciti
+
+`ParseError` espone `code`, `stage`, `parser_id` e `candidates`, dove applicabili.
+Il registro non sceglie in base all’ordine se due parser riconoscono lo stesso formato.
+Un errore di un parser non provoca un tentativo silenzioso con un altro.
+
+| Codice | Significato |
+| --- | --- |
+| `unsupported_format` | Nessun parser riconosce il formato |
+| `missing_details` | Formato riconosciuto, elementi indispensabili assenti |
+| `ambiguous_format` | Più parser dichiarano un riconoscimento completo |
+| `invalid_pdf` / `encrypted_pdf` | PDF non leggibile o cifrato |
+| `text_unavailable` | Testo non estraibile, ad esempio una scansione; OCR non disponibile |
+| `input_limit` | Superato un limite configurato della lettura |
+| `invalid_parser_output` | Risultato incompatibile con il contratto comune |
+| `parser_failed` | Errore inatteso, con indicazione della fase senza esporre l’eccezione originale |
+
+`PdfLimits` limita byte, pagine, testo estratto complessivo e dimensione del contenuto di ogni pagina.
+Il controllo del contenuto avviene dopo la decompressione: questi limiti non sostituiscono
+limiti di memoria e tempo del processo per upload non fidati, da prevedere nella distribuzione server.
+Riferimento: [estrazione testo con pypdf](https://pypdf.readthedocs.io/en/stable/user/extract-text.html).

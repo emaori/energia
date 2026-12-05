@@ -1,6 +1,6 @@
 # Piano di verifica
 
-Installare l’extra `test` come indicato nel README ed eseguire `make check` prima di concludere una modifica.
+Installare il package come indicato nel README ed eseguire `make check` prima di concludere una modifica.
 
 | Verifica | Risultato atteso |
 | --- | --- |
@@ -20,6 +20,9 @@ Installare l’extra `test` come indicato nel README ed eseguire `make check` pr
 | Isolamento demo | Rifiuto di directory popolate e symlink; nessun archivio parziale se la generazione fallisce |
 | Migrazione JSON | Dati e decimali identici, PDF verificati, riesecuzione senza duplicati |
 | Destinazione privata | Rifiuto di Git, collegamenti a Git, sorgenti cambiate, file alterati e archivi estranei |
+| Parser estendibili | Due fornitori sintetici producono lo stesso modello, persistibile senza adattatori; precisione e provenienza conservate |
+| Errori parser | Formato sconosciuto, dettaglio assente e ambiguità distinti; riferimenti o provenienza errati rifiutati |
+| Lettura PDF | Testo normale/layout, hash e pagine coerenti; limiti, PDF corrotti, cifrati e senza testo segnalati |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.
