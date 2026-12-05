@@ -111,6 +111,21 @@ class Application:
             raise ApiError(400,'invalid_confirmation','Sostituzioni non valide.')
         with self.lock:return self.importer.confirm(token,**options)
 
+    def correct(self,token,options):
+        if set(options)!={'corrections'}:raise ApiError(400,'invalid_correction','Invia una lista di correzioni.')
+        with self.lock:return self.importer.correct(token,options['corrections']).report()
+
+    def preview_pdf(self,token,file_token):
+        with self.lock:
+            plan=self.importer.get_preview(token)
+            item=next((i for i in plan.items if i.token==file_token),None)
+            if item is None or not item.content.startswith(b'%PDF-'):
+                raise ApiError(404,'document_missing','PDF non disponibile per questa voce.')
+            return item.content
+
+    def discard(self,token):
+        with self.lock:return self.importer.discard(token)
+
     def export_csv(self,query):
         rows=self.invoices(query)
         out=StringIO(newline='')

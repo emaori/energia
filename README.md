@@ -11,7 +11,8 @@ Il modello comune supporta migrazioni, transazioni e precisione decimale.
 È disponibile l’interfaccia estendibile dei parser, con lettura PDF locale e provenienza dei dati.
 M2 include i parser Sorgenia Luce/Gas, i controlli delle discrepanze e l’importazione PDF/ZIP
 con anteprima, duplicati e revisioni. L’importazione è disponibile da Python e da comando locale.
-La dashboard è collegata alle API SQLite. Importazione guidata e distribuzione Docker seguono nei task dedicati.
+La dashboard è collegata alle API SQLite e include l’importazione guidata con anteprima PDF e correzioni tracciate.
+La distribuzione Docker seguirà nella milestone dedicata.
 Il prototipo personale esistente resta separato da questo repository.
 
 ## Sviluppo rapido

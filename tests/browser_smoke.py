@@ -10,7 +10,9 @@ from threading import Thread
 if shutil.which('node'):
     os.environ.setdefault('PLAYWRIGHT_NODEJS_PATH',shutil.which('node'))
 from playwright.sync_api import sync_playwright,expect
-from energia.demo import generate_demo
+from energia.demo import generate_demo,demo_records,invoice_pages,pdf_bytes
+from dataclasses import replace
+from datetime import date
 from energia.server import create_server
 
 
@@ -70,6 +72,34 @@ def run(screenshots=None):
                         assert mobile.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),(width,route)
                     if screenshots:mobile.screenshot(path=str(Path(screenshots)/f'mobile-{width}.png'),full_page=True)
                     mobile.close()
+                # Import a new synthetic month, correct a value, compare with the original PDF.
+                page.goto(base+'/#importa')
+                expect(page.locator('#bill-files')).to_be_visible()
+                record=demo_records()[0]
+                record=replace(record,number='V000000009999',issued_on=date(2030,6,5),due_on=date(2030,6,25),
+                               periods=(replace(record.periods[0],starts_on=date(2030,5,1),ends_on=date(2030,5,31)),))
+                content=pdf_bytes(invoice_pages(record))
+                page.locator('#bill-files').set_input_files({'name':'maggio-sintetico.pdf','mimeType':'application/pdf','buffer':content})
+                page.get_by_role('button',name='Analizza bollette',exact=True).click()
+                expect(page.locator('.import-file')).to_have_count(1)
+                expect(page.locator('.import-file')).to_contain_text('Nuova fattura')
+                expect(page.locator('.pdf-preview iframe')).to_be_visible()
+                page.get_by_text('Correggi un dato estratto',exact=True).click()
+                form=page.locator('.correction-form')
+                form.locator('[name=field]').select_option('consumptions.0.quantity')
+                form.locator('[name=value]').fill('101,0000')
+                form.locator('[name=reason]').fill('Consumo verificato sul PDF sintetico per il test')
+                form.get_by_role('button',name='Applica e ricontrolla').click()
+                expect(page.locator('.audit-list')).to_contain_text('1 correzioni manuali registrate')
+                page.locator('#accept-import-warnings').check()
+                page.locator('#confirm-import').click()
+                expect(page.locator('#page-content')).to_contain_text('1 nuove fatture salvate')
+                response=page.request.get(base+'/api/invoices?utility=electricity')
+                saved=next(r for r in response.json()['invoices'] if r['number']=='V000000009999')
+                assert saved['attributes']['manual_corrections'][0]['original_value']=='100.0000'
+                assert saved['consumptions'][0]['quantity']=='101.0000'
+                assert page.request.get(base+saved['pdf_url']).body()==content
+                if screenshots:page.screenshot(path=str(Path(screenshots)/'desktop-import-complete.png'),full_page=True)
                 assert not errors,errors
                 browser.close()
                 print('Browser: desktop/mobile, independent tariff filters, PDF, theme and gaps passed')

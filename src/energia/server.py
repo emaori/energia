@@ -14,7 +14,7 @@ from energia.importer import ImportError,Upload
 from pathlib import Path
 
 UI_ROOT=Path(__file__).with_name('ui')
-ASSETS={'/assets/core.js':('assets/core.js','text/javascript; charset=utf-8'),
+ASSETS={'/assets/imports.js':('assets/imports.js','text/javascript; charset=utf-8'),'/assets/core.js':('assets/core.js','text/javascript; charset=utf-8'),
         '/assets/charts.js':('assets/charts.js','text/javascript; charset=utf-8'),'/':('index.html','text/html; charset=utf-8'),
         '/assets/app.js':('assets/app.js','text/javascript; charset=utf-8'),
         '/assets/styles.css':('assets/styles.css','text/css; charset=utf-8')}
@@ -49,6 +49,11 @@ class ApplicationHandler(BaseHTTPRequestHandler):
             elif path=='/api/exports/invoices.csv':
                 self._send(app.export_csv(query),'text/csv; charset=utf-8',include_body=include_body,
                            headers={'Content-Disposition':'attachment; filename="energia-bollette.csv"'});return
+            elif path.startswith('/api/imports/') and '/files/' in path and path.endswith('/pdf'):
+                parts=path.split('/')
+                if len(parts)!=7:raise ApiError(404,'not_found','Documento non trovato.')
+                self._send(app.preview_pdf(parts[3],parts[5]),'application/pdf',include_body=include_body,
+                           headers={'Content-Disposition':'inline; filename="anteprima.pdf"'});return
             elif path.startswith('/api/invoices/'):
                 identifier=path.removeprefix('/api/invoices/')
                 if identifier.endswith('/pdf'):
@@ -106,8 +111,13 @@ class ApplicationHandler(BaseHTTPRequestHandler):
         if not kind.startswith('application/json'):raise ApiError(415,'invalid_media_type','Usa JSON per questa operazione.')
         options=json.loads(content)
         if not isinstance(options,dict):raise ValueError('JSON object required')
-        if path.startswith('/api/imports/') and path.endswith('/confirm'):
-            return self.server.app.confirm(path[len('/api/imports/'):-len('/confirm')],options)
+        if path.startswith('/api/imports/'):
+            for action,handler in (('confirm',self.server.app.confirm),('corrections',self.server.app.correct)):
+                suffix='/'+action
+                if path.endswith(suffix):return handler(path[len('/api/imports/'):-len(suffix)],options)
+            if path.endswith('/discard'):
+                if options:raise ValueError('No discard options')
+                return self.server.app.discard(path[len('/api/imports/'):-len('/discard')])
         raise ApiError(404,'not_found','Operazione non trovata.')
 
     def _json(self,result,status=200,include_body=True):

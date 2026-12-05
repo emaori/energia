@@ -114,6 +114,30 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(status,201,data);self.assertEqual(json.loads(data)['inserted'],0)
         self.assertEqual(before,(self.root/'energia.sqlite').read_bytes())
 
+    def test_http_preview_pdf_manual_correction_and_confirm(self):
+        from dataclasses import replace
+        from datetime import date
+        row=demo_records()[0]
+        row=replace(row,number='V000000009999',periods=(replace(row.periods[0],starts_on=date(2030,5,1),ends_on=date(2030,5,31)),))
+        content=pdf_bytes(invoice_pages(row));boundary='synthetic-correction-boundary'
+        body=(f'--{boundary}\r\nContent-Disposition: form-data; name="files"; filename="test.pdf"\r\n\r\n').encode()+content+f'\r\n--{boundary}--\r\n'.encode()
+        _,_,raw=self.request('/api/imports/preview','POST',body,{'Content-Type':'multipart/form-data; boundary='+boundary,'X-Energia-Token':self.token})
+        plan=json.loads(raw);item=plan['items'][0]
+        status,_,pdf=self.request('/api/imports/'+plan['token']+'/files/'+item['token']+'/pdf')
+        self.assertEqual(status,200);self.assertEqual(pdf,content)
+        changes={'corrections':[{'invoice_id':item['result']['batch']['invoices'][0]['id'],'field':'consumptions.0.quantity','value':'101.0000','reason':'Verifica sintetica','page':3}]}
+        headers={'Content-Type':'application/json','X-Energia-Token':self.token}
+        status,_,raw=self.request('/api/imports/'+plan['token']+'/corrections','POST',json.dumps(changes).encode(),headers)
+        self.assertEqual(status,201,raw)
+        updated=json.loads(raw)
+        status,_,raw=self.request('/api/imports/'+updated['token']+'/confirm','POST',b'{}',headers)
+        self.assertEqual(status,409)
+        status,_,raw=self.request('/api/imports/'+updated['token']+'/confirm','POST',b'{"accept_warnings":true}',headers)
+        self.assertEqual(status,201,raw)
+        saved=self.get('/api/invoices/'+json.loads(raw)['invoice_ids'][0])
+        self.assertEqual(saved['attributes']['manual_corrections'][0]['original_value'],'100.0000')
+        self.assertEqual(saved['consumptions'][0]['source']['method'],'manual')
+
     def test_csv_is_downloadable_and_preserves_cents(self):
         with Archive(self.root/'energia.sqlite') as archive:
             archive.connection.execute("UPDATE invoices SET number=? WHERE id='gas-jan'",('=UNTRUSTED',))

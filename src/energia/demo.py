@@ -19,7 +19,7 @@ from energia.storage import Archive
 
 D = Decimal
 MONTHS = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
-GENERATOR_VERSION = "energia.synthetic:1"
+GENERATOR_VERSION = "energia.synthetic:2"
 
 
 def cents(value):
@@ -200,7 +200,7 @@ def generate_demo(output: str | Path):
                 for document in documents:
                     archive.add_document(document)
                 for utility in ["electricity", "gas"]:
-                    archive.add_supply(Supply(id="demo-" + utility, utility=utility, label="Fornitura sintetica " + utility, meter_code="DEMO-NON-REALE", attributes={"synthetic": True}, source=Source(method="synthetic", locator="Generated fixture", parser_version=GENERATOR_VERSION)))
+                    archive.add_supply(Supply(id="demo-" + utility, utility=utility, label="Fornitura sintetica " + utility, meter_code="demo-" + utility, attributes={"synthetic": True}, source=Source(method="synthetic", locator="Generated fixture", parser_version=GENERATOR_VERSION)))
                     archive.add_contract(Contract(id="demo-contract-" + utility, supply_id="demo-" + utility, supplier="Sorgenia", name="Offerta sintetica indicizzata", starts_on=date(2030, 1, 1), attributes={"synthetic": True}, source=Source(method="synthetic", locator="Generated fixture", parser_version=GENERATOR_VERSION)))
                 for invoice in records:
                     archive.add_invoice(invoice)

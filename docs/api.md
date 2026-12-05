@@ -18,6 +18,9 @@ non viene aggiornato fino alla prima scrittura confermata.
 | `GET /api/exports/invoices.csv` | Esportazione delle fatture filtrate, importi in centesimi |
 | `GET /api/imports` | Cronologia delle importazioni |
 | `POST /api/imports/preview` | Multipart: file PDF/ZIP nel campo ripetibile `files`; `supply_mapping` JSON facoltativo |
+| `GET /api/imports/{token}/files/{file_token}/pdf` | PDF temporaneo dell’anteprima, senza scritture |
+| `POST /api/imports/{token}/corrections` | Lista di correzioni motivate, con nuova anteprima |
+| `POST /api/imports/{token}/discard` | Elimina il piano temporaneo |
 | `POST /api/imports/{token}/confirm` | Conferma JSON delle selezioni e decisioni |
 
 Filtri: `start`/`end` in `AAAA-MM`, `supply_id`, `utility=electricity|gas`,

@@ -1,6 +1,6 @@
 # Importazione PDF e ZIP
 
-Il backend di M2 offre un’API Python e un comando locale. La UI guidata verrà collegata in M3.
+L’importazione è disponibile dalla sezione **Importa**, dall’API Python e da comando locale.
 Sono supportati i formati Sorgenia completi verificati e le fixture dimostrative del progetto.
 Testo, importi e metadati vengono letti dal PDF al momento dell’importazione, senza AI.
 
@@ -87,3 +87,16 @@ Il controllo dei byte non sostituisce i limiti di memoria/tempo del processo ser
 La migrazione 2 aggiunge la cronologia dei batch. L’anteprima apre lo schema precedente in sola lettura;
 la conferma applica le migrazioni prima della transazione di importazione.
 Il backup automatico delle migrazioni sarà introdotto nel task di backup di M4.
+
+## Anteprima nella UI e correzioni
+
+Caricare i file, selezionare **Analizza bollette** e controllare il riepilogo per ogni documento.
+Il PDF originale è affiancato ai dati. Scegliere esplicitamente le fatture da importare,
+le eventuali sostituzioni o il mantenimento di documenti sovrapposti, quindi confermare.
+Gli avvisi richiedono una presa visione. La dashboard si aggiorna dalle API dopo il salvataggio.
+
+**Correggi un dato estratto** permette di rettificare numero, date, importi, quantità, prezzi e imposte.
+Sono obbligatorie motivazione e pagina. Ogni modifica conserva valore precedente, nuovo valore,
+data e provenienza manuale; il PDF non cambia. La nuova anteprima ricontrolla i dati e invalida quella precedente.
+Le correzioni restano visibili nel dettaglio della fattura salvata.
+Le associazioni delle forniture vengono scelte e rianalizzate senza alterare dati esistenti.

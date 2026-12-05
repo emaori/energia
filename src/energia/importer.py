@@ -203,6 +203,9 @@ class Importer:
         return expanded
 
     def preview(self, uploads, *, supply_mapping=None):
+        return self._preview(uploads,supply_mapping=supply_mapping)
+
+    def _preview(self, uploads, *, supply_mapping=None, normalized=None):
         now=time.monotonic()
         self._plans={k:v for k,v in self._plans.items() if now-v[0]<self.limits.preview_seconds}
         if len(self._plans)>=self.limits.max_previews:
@@ -229,7 +232,7 @@ class Importer:
                 seen[digest]=token
                 try:
                     pdf=read_pdf(upload.content,original_name=upload.name,limits=self.limits.pdf)
-                    result=self.registry.parse(pdf)
+                    result=normalized[digest] if normalized and digest in normalized else self.registry.parse(pdf)
                     result=self._map_supplies(result,supplies,mapping)
                     utility={s.id:s.utility for s in result.batch.supplies}
                     checked=validate_archive(result.batch.invoices,utility)
@@ -316,6 +319,48 @@ class Importer:
         plan=Preview(token=secrets.token_urlsafe(32),fingerprint=fingerprint,items=tuple(items),supply_mapping=mapping,archive_findings=archive_findings)
         self._plans[plan.token]=(now,deepcopy(plan))
         return plan
+
+    def get_preview(self,token):
+        stored=self._plans.get(token)
+        if stored is None or time.monotonic()-stored[0]>self.limits.preview_seconds:
+            self._plans.pop(token,None)
+            raise ImportError('preview_expired','Anteprima scaduta: carica nuovamente i file.')
+        return deepcopy(stored[1])
+
+    def discard(self,token):
+        self._plans.pop(token,None)
+        return {'discarded':True}
+
+    def correct(self,token,changes):
+        from energia.corrections import correct_invoice
+        if not isinstance(changes,list) or not 1<=len(changes)<=50 or not all(isinstance(c,dict) for c in changes):
+            raise ImportError('invalid_correction','Invia da 1 a 50 correzioni esplicite.')
+        plan=self.get_preview(token)
+        with self._read_archive() as archive:
+            if _fingerprint(archive)!=plan.fingerprint:
+                raise ImportError('stale_preview','Archivio modificato: crea una nuova anteprima.')
+        results={i.sha256:i.result for i in plan.items if i.result and i.content}
+        known={r.id for result in results.values() for r in result.batch.invoices}
+        if any(c.get('invoice_id') not in known for c in changes):
+            raise ImportError('invalid_correction','Fattura non presente nell’anteprima.')
+        for digest,result in list(results.items()):
+            invoices=[]
+            for row in result.batch.invoices:
+                for change in changes:
+                    if change['invoice_id']==row.id:row=correct_invoice(row,change,result.batch.document)
+                invoices.append(row)
+            results[digest]=replace(result,batch=replace(result.batch,invoices=tuple(invoices)))
+        uploads=[Upload(name=i.name,content=i.content) for i in plan.items if i.result and i.content]
+        previous=self._plans.pop(token)
+        try:
+            fresh=self._preview(uploads,supply_mapping=plan.supply_mapping,normalized=results)
+            skipped=[i for i in plan.items if not i.result or not i.content]
+            combined=replace(fresh,items=(*fresh.items,*skipped))
+            self._plans[fresh.token]=(self._plans[fresh.token][0],deepcopy(combined))
+            return combined
+        except BaseException:
+            self._plans[token]=previous
+            raise
 
     def _map_supplies(self,result,existing,mapping):
         ids={}

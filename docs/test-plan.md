@@ -36,6 +36,8 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | Scritture HTTP | Token, origine e limiti upload; anteprima e conferma separate |
 | Dashboard | Dati via API, anni dinamici, tariffe PUN/PSV, dettaglio, CSV e PDF |
 | Browser sintetico | Desktop/mobile 320 e 390 px; filtri tariffari indipendenti, tema e assenza di overflow |
+| Correzioni manuali | Valori originali, motivazione, pagina e provenienza conservati; nuova anteprima ricontrollata |
+| Importazione browser | Upload, PDF affiancato, correzione e conferma con aggiornamento della dashboard |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.

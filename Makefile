@@ -19,6 +19,7 @@ test:
 
 check: test
 	$(NODE) --check src/energia/ui/assets/app.js
+	$(NODE) --check src/energia/ui/assets/imports.js
 	$(NODE) --check src/energia/ui/assets/core.js
 	$(NODE) --check src/energia/ui/assets/charts.js
 	$(NODE) --test tests/*.test.cjs
