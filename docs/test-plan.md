@@ -25,6 +25,8 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | Sorgenia Gas | Scaglioni, IVA multipla, periodo su più mesi, conversione e cambio numerazione del contatore conservati |
 | Errori parser | Formato sconosciuto, dettaglio assente e ambiguità distinti; riferimenti o provenienza errati rifiutati |
 | Lettura PDF | Testo normale/layout, hash e pagine coerenti; limiti, PDF corrotti, cifrati e senza testo segnalati |
+| Controlli economici | Totali, righe, IVA, fasce, formule e dati mancanti distinti; nessuna correzione silenziosa |
+| Copertura annua | Mesi mancanti, stime e fatture tra due anni espliciti; percentuali solo su coperture confrontabili |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.

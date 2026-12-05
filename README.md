@@ -59,5 +59,6 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 - [Modello dati e SQLite](docs/data-model.md)
 - [Demo e fixture sintetiche](docs/synthetic-data.md)
 - [Interfaccia dei parser](docs/parsers.md)
+- [Controlli e copertura](docs/validation.md)
 - [Migrazione privata dei dati verificati](docs/legacy-migration.md)
 - [Piano di verifica](docs/test-plan.md)

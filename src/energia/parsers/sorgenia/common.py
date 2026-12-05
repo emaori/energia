@@ -111,7 +111,7 @@ def detail_rows(pages, layouts, first):
 
 
 class SorgeniaParser:
-    version = "1.0.0"
+    version = "1.1.0"
     utility: str
     unit: str
     meter_label: str
@@ -191,9 +191,22 @@ class SorgeniaParser:
                 match = re.search(pattern, page, re.I)
                 if match:
                     summary.append(dict(label="Prezzo medio " + kind, kind=kind, value=decimal(match[1]), unit="EUR/" + self.unit, page=i + 1))
+        summary_charges = {}
+        annual = None
+        for i, page in enumerate(pages[:detail]):
+            for category, suffix in (("energy", self.unit), ("energy_fixed", "mese")):
+                match = re.search(rf"di cui spesa per vendita (?:energia elettrica|gas naturale)\s+{NUM}\s+€/{suffix}\s+({NUM})\s*€", page, re.I)
+                if match:
+                    summary_charges[category] = {"amount_cents": cents(match[1]), "source_page": i+1}
+            match = re.search(r"PERIODO DA: (\w+) (\d{4}) a (\w+) (\d{4})", page, re.I)
+            amount = re.search(rf"SPESA ANNUA:\s+({NUM})", page)
+            if match and amount and match[1].lower() in MONTHS and match[3].lower() in MONTHS:
+                sm,sy,em,ey = MONTHS.index(match[1].lower())+1,int(match[2]),MONTHS.index(match[3].lower())+1,int(match[4])
+                annual = {"start": date(sy,sm,1).isoformat(), "end": date(ey,em,calendar.monthrange(ey,em)[1]).isoformat(),
+                          "expense_cents": cents(amount[1]), "source_page": i+1}
         values = dict(number=number, issued=issued, due=due, start=start, end=end, quantity=quantity,
                       service=cents(totals[1]), payable=cents(payable[1]), tv=cents(tv[1]) if tv else None,
-                      summary_page=summary_page, items=items, vats=vats, meter=meter[1], synthetic=synthetic,
+                      summary_page=summary_page, summary_charges=summary_charges, annual=annual, items=items, vats=vats, meter=meter[1], synthetic=synthetic,
                       offer_code=offer_code[1] if offer_code else None, offer_name=name_text, starts=starts,
                       tariffs=tariffs + summary, formula=formula_text, detail_page=detail + 1, meter_page=meter_page,
                       kind="estimated" if "consumi stimati" in header.lower() else "actual")
@@ -281,7 +294,7 @@ class SorgeniaParser:
         # Absence of a TV row is documented, never inferred from the difference of totals.
         tv = f["tv"] if f["tv"] is not None else 0
         attrs = dict(formula_as_printed=f["formula"], offer_as_printed={"name": f["offer_name"], "code": f["offer_code"]},
-                     header_consumption=str(f["quantity"]), tv_line_present=f["tv"] is not None,
+                     header_consumption=str(f["quantity"]), summary_charges=f["summary_charges"], supplier_annual_summary=f["annual"], tv_line_present=f["tv"] is not None,
                      meter_readings=f["readings"], **f.get("attributes", {}))
         if f["synthetic"]:
             attrs["synthetic"] = True
