@@ -31,6 +31,9 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | Conferma | Stato cambiato o piano scaduto rifiutati; warning confermati e riepiloghi ricalcolati con mesi passati |
 | Fallimenti importazione | Rollback batch e rimozione dei soli nuovi PDF; file esistenti conservati |
 | ZIP | Traversal, symlink, nomi duplicati, cifratura e superamento limiti rifiutati |
+| API HTTP | Archivio vuoto, filtri, revisioni, riepiloghi, CSV e errori JSON verificati con richieste reali |
+| Download PDF | Identificativi registrati, hash, HEAD, percorsi arbitrari e symlink verificati |
+| Scritture HTTP | Token, origine e limiti upload; anteprima e conferma separate |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.

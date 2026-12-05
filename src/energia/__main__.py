@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+import os
 
 from energia import __version__
 from energia.server import create_server
@@ -22,9 +23,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=port_number, default=8097)
     parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("--data-dir", default=os.environ.get("ENERGIA_DATA_DIR", "data"))
+    parser.add_argument("--allow-host", action="append", default=[])
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    with create_server(args.host, args.port) as server:
+    with create_server(args.host, args.port, data_dir=args.data_dir, allowed_hosts=args.allow_host) as server:
         host, port = server.server_address
         print(f"Energia sviluppo: http://{host}:{port}", flush=True)
         try:

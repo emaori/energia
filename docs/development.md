@@ -11,8 +11,8 @@ docs/                   Documentazione nello stesso repository
 data/                   Archivio SQLite e documenti locali, ignorati da Git
 ```
 
-`python3 -m energia` usa la standard library e serve soltanto le risorse UI dichiarate e
-`GET /api/health`. Non espone directory del repository o file dell’archivio.
+`python3 -m energia --data-dir ../archivio-privato` serve UI, API SQLite e download PDF tramite ID.
+Non espone directory del repository. Vedere [API](api.md).
 La UI è inclusa anche nel package Python; i file personali non sono risorse del package.
 
 ## Comandi
@@ -33,7 +33,7 @@ in un ambiente virtuale. Per usare un interprete specifico: `make check PYTHON=.
 ## Evoluzione
 
 Il database usa la standard library sqlite3. Vedere [modello dati](data-model.md).
-Il server web di sviluppo non apre ancora l’archivio: le API HTTP saranno introdotte in M3.
+Il server apre l’archivio configurato in sola lettura fino a una scrittura confermata.
 Parser Sorgenia e importazione PDF/ZIP sono disponibili da Python e comando locale; vedere [importazioni](imports.md).
 L’interfaccia comune e il registro sono descritti in [parser](parsers.md).
 Mantenere separati parser per fornitore, modello comune, controlli e UI.

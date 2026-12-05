@@ -58,6 +58,7 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 
 - [Struttura e comandi di sviluppo](docs/development.md)
 - [Modello dati e SQLite](docs/data-model.md)
+- [API e server locale](docs/api.md)
 - [Demo e fixture sintetiche](docs/synthetic-data.md)
 - [Interfaccia dei parser](docs/parsers.md)
 - [Controlli e copertura](docs/validation.md)

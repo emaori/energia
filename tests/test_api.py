@@ -1,0 +1,133 @@
+"""HTTP integration with an isolated synthetic archive and real PDF bytes."""
+
+from http.client import HTTPConnection
+from io import BytesIO
+import json
+from pathlib import Path
+import tempfile
+from threading import Thread
+from urllib.parse import quote
+import unittest
+
+from energia.demo import generate_demo, demo_records,invoice_pages,pdf_bytes
+from energia.server import create_server
+from energia.storage import Archive
+
+
+class ApiTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root=generate_demo(Path(self.temp.name)/'demo')
+        self.server=create_server(port=0,data_dir=self.root)
+        self.thread=Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
+        self.addCleanup(self.close_server)
+        self.token=self.server.app.csrf_token
+
+    def close_server(self):
+        self.server.shutdown();self.server.server_close();self.thread.join(5)
+
+    def request(self,path,method='GET',body=None,headers=None):
+        connection=HTTPConnection('127.0.0.1',self.server.server_address[1],timeout=10)
+        try:
+            connection.request(method,path,body=body,headers=headers or {})
+            response=connection.getresponse();data=response.read()
+            return response.status,dict(response.getheaders()),data
+        finally:connection.close()
+
+    def get(self,path):
+        status,_,body=self.request(path)
+        self.assertEqual(status,200,body)
+        return json.loads(body)
+
+    def test_dashboard_uses_active_invoices_exact_decimal_prices_and_documented_gaps(self):
+        result=self.get('/api/dashboard')
+        self.assertEqual(len(result['invoices']),5)
+        self.assertEqual(sum(r['service_cents'] for r in result['stats'].values()),30733)
+        self.assertEqual(result['years'],[2030])
+        self.assertEqual(result['latest']['gas']['month'],'2030-04')
+        self.assertEqual(result['latest']['gas']['variable'],'0.70000000')
+        feb=next(r for r in result['monthly'] if r['month']=='2030-02')
+        self.assertIsNone(feb['electricity']['service_cents'])
+        self.assertFalse(feb['complete'])
+        march=next(r for r in result['monthly'] if r['month']=='2030-03')
+        self.assertIsNone(march['gas']['service_cents'])
+        self.assertTrue(march['gas']['missing'])
+        self.assertEqual(result['unallocated_invoice_ids'],['gas-mar-apr'])
+
+    def test_partial_month_filter_never_assigns_the_entire_bimonthly_bill(self):
+        result=self.get('/api/dashboard?start=2030-03&end=2030-03')
+        self.assertEqual(result['stats']['gas']['service_cents'],0)
+        self.assertEqual(result['stats']['gas']['unallocated_invoice_ids'],['gas-mar-apr'])
+        self.assertEqual(result['annual'][0]['gas_cents'],0)
+        self.assertEqual(result['annual'][0]['unallocated_invoice_ids'],['gas-mar-apr'])
+
+    def test_explicit_daily_allocation_preserves_integer_totals_and_marks_estimates(self):
+        result=self.get('/api/dashboard?allocation=days')
+        months=[m['gas'] for m in result['monthly'] if m['month'] in ('2030-03','2030-04')]
+        self.assertEqual(sum(m['service_cents'] for m in months),11440)
+        self.assertTrue(all(m['estimated'] for m in months))
+
+    def test_revision_history_filter_and_invoice_detail(self):
+        self.assertEqual(len(self.get('/api/invoices?include_inactive=1')['invoices']),6)
+        result=self.get('/api/invoices?utility=electricity&start=2030-03&end=2030-03')['invoices']
+        self.assertEqual([r['id'] for r in result],['luce-mar-r2'])
+        self.assertEqual(self.get('/api/invoices/luce-mar-r2')['revision'],2)
+
+    def test_pdf_by_database_id_head_and_protected_paths(self):
+        status,headers,content=self.request('/api/invoices/gas-jan/pdf')
+        self.assertEqual(status,200)
+        self.assertEqual(headers['Content-Type'],'application/pdf')
+        self.assertEqual(content,(self.root/'originals/gas-jan.pdf').read_bytes())
+        status,head,body=self.request('/api/invoices/gas-jan/pdf','HEAD')
+        self.assertEqual(body,b'');self.assertEqual(int(head['Content-Length']),len(content))
+        for path in ('/api/invoices/missing/pdf','/originals/gas-jan.pdf','/api/invoices/../../LICENSE/pdf'):
+            self.assertEqual(self.request(path)[0],404)
+        with Archive(self.root/'energia.sqlite') as archive:
+            archive.connection.execute("UPDATE documents SET path='originals/link.pdf' WHERE id='doc-gas-jan'")
+        (self.root/'originals/link.pdf').symlink_to(self.root/'originals/gas-jan.pdf')
+        self.assertEqual(self.request('/api/invoices/gas-jan/pdf')[0],404)
+
+    def test_filters_invalid_host_and_query_have_consistent_errors(self):
+        for query in ('start=2030-99','start=2031-01&end=2030-01','basis=bad','unknown=value','start=0001-01&end=9999-12','start=2030-01&start=2030-02'):
+            status,_,body=self.request('/api/dashboard?'+query)
+            self.assertEqual(status,400,body);self.assertIn('code',json.loads(body)['error'])
+        self.assertEqual(self.request('/api/dashboard',headers={'Host':'evil.example'})[0],403)
+        self.assertEqual(self.request('/api/dashboard?supply_id=missing')[0],404)
+
+    def test_post_requires_session_token_origin_and_bounded_body(self):
+        self.assertEqual(self.request('/api/imports/anything/confirm','POST',b'{}',{'Content-Type':'application/json'})[0],403)
+        headers={'Content-Type':'application/json','X-Energia-Token':self.token,'Origin':'http://evil.example'}
+        self.assertEqual(self.request('/api/imports/anything/confirm','POST',b'{}',headers)[0],403)
+        headers={'Content-Type':'application/json','X-Energia-Token':self.token,'Content-Length':'999999999'}
+        self.assertEqual(self.request('/api/imports/anything/confirm','POST',b'',headers)[0],413)
+
+    def test_multipart_preview_and_confirm_duplicate_do_not_write(self):
+        before=(self.root/'energia.sqlite').read_bytes()
+        boundary='energia-synthetic-boundary'
+        content=(self.root/'originals/luce-jan.pdf').read_bytes()
+        body=(f'--{boundary}\r\nContent-Disposition: form-data; name="files"; filename="test.pdf"\r\nContent-Type: application/pdf\r\n\r\n').encode()+content+f'\r\n--{boundary}--\r\n'.encode()
+        status,_,data=self.request('/api/imports/preview','POST',body,{'Content-Type':'multipart/form-data; boundary='+boundary,'X-Energia-Token':self.token})
+        self.assertEqual(status,201,data)
+        preview=json.loads(data);self.assertEqual(preview['items'][0]['status'],'duplicate_pdf')
+        status,_,data=self.request('/api/imports/'+preview['token']+'/confirm','POST',b'{}',{'Content-Type':'application/json','X-Energia-Token':self.token})
+        self.assertEqual(status,201,data);self.assertEqual(json.loads(data)['inserted'],0)
+        self.assertEqual(before,(self.root/'energia.sqlite').read_bytes())
+
+    def test_csv_is_downloadable_and_preserves_cents(self):
+        with Archive(self.root/'energia.sqlite') as archive:
+            archive.connection.execute("UPDATE invoices SET number=? WHERE id='gas-jan'",('=UNTRUSTED',))
+        status,headers,body=self.request('/api/exports/invoices.csv?utility=gas')
+        self.assertEqual(status,200)
+        self.assertIn('attachment',headers['Content-Disposition'])
+        text=body.decode('utf-8-sig')
+        self.assertIn("'=UNTRUSTED",text)
+        self.assertIn('8304',text)
+
+    def test_empty_archive_starts_without_creating_data(self):
+        from energia.application import Application
+        path=Path(self.temp.name)/'empty'
+        app=Application(path)
+        result=app.dashboard({})
+        self.assertEqual(result['invoices'],[]);self.assertIsNone(result['bounds'])
+        self.assertFalse(path.exists())

@@ -1,0 +1,47 @@
+# API e server locale
+
+`energia --data-dir ../archivio-privato --port 8097` serve UI, API e PDF con lo stesso backend.
+La directory può essere configurata anche con `ENERGIA_DATA_DIR`. Il default è `data`.
+La lettura apre SQLite in sola lettura: un archivio vuoto non viene creato e lo schema precedente
+non viene aggiornato fino alla prima scrittura confermata.
+
+| Metodo e percorso | Risultato |
+| --- | --- |
+| `GET /api/health` | Stato e versione |
+| `GET /api/session` | Token della sessione e limite upload |
+| `GET /api/dashboard` / `/api/summary` | Dati correnti, riepiloghi, tariffe, copertura e discrepanze |
+| `GET /api/invoices` | Fatture attive; `include_inactive=1` include lo storico |
+| `GET /api/invoices/{id}` | Dettaglio completo con prezzi decimali esatti |
+| `GET /api/invoices/{id}/pdf` | PDF originale verificato tramite SHA-256 |
+| `GET /api/tariffs` | Serie e componenti tariffarie |
+| `GET /api/discrepancies` | Discrepanze con riferimenti alla fattura |
+| `GET /api/exports/invoices.csv` | Esportazione delle fatture filtrate, importi in centesimi |
+| `GET /api/imports` | Cronologia delle importazioni |
+| `POST /api/imports/preview` | Multipart: file PDF/ZIP nel campo ripetibile `files`; `supply_mapping` JSON facoltativo |
+| `POST /api/imports/{token}/confirm` | Conferma JSON delle selezioni e decisioni |
+
+Filtri: `start`/`end` in `AAAA-MM`, `supply_id`, `utility=electricity|gas`,
+`basis=consumption|issue|due` e `allocation=none|days`.
+Anni e limiti del periodo provengono dall’archivio. I filtri sconosciuti o ripetuti sono rifiutati.
+Gli endpoint di riepilogo non restituiscono percorsi locali assoluti.
+
+Il riepilogo distingue totale documentato nel periodo, allocazioni mensili e somme note parziali.
+Una bolletta su più mesi non viene assegnata interamente a un singolo mese filtrato.
+`allocation=days` richiede esplicitamente una stima proporzionale ai giorni, conservando i centesimi totali.
+Senza questa opzione gli importi mensili non determinabili sono `null`, con gli ID delle fatture coinvolte.
+I prezzi restano stringhe decimali; i totali sono interi in centesimi. Non sommare kWh e Smc.
+
+## Richieste e documenti
+
+Le scritture richiedono `X-Energia-Token`, ottenuto da `/api/session`.
+Il server verifica Host, origine browser, tipo e dimensione del contenuto. Non abilita CORS.
+L’ascolto predefinito è locale; `--allow-host` consente un Host aggiuntivo per un proxy configurato.
+Le operazioni sulle anteprime condividono un lock; ogni lettura usa una connessione SQLite propria.
+
+Un PDF si scarica soltanto tramite l’ID di una fattura registrata. Non si servono directory,
+percorsi arbitrari o symlink; un file alterato rispetto all’impronta produce un errore 409.
+Le risposte non sono memorizzabili in cache. Il CSV protegge i campi testuali interpretabili come formule.
+
+Gli errori JSON hanno forma `{"error":{"code":"...","message":"..."}}`.
+Codici HTTP principali: 400 input errato, 403 origine non autorizzata, 404 risorsa assente,
+409 anteprima superata o decisione necessaria, 413 upload troppo grande, 415 tipo non supportato.
