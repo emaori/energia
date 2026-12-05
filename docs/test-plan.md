@@ -18,6 +18,8 @@ Installare l’extra `test` come indicato nel README ed eseguire `make check` pr
 | Fixture PDF | Lettura indipendente con pypdf, 3 pagine e importi corrispondenti ai risultati attesi |
 | Demo | PDF/manifest riproducibili, IVA e totali riconciliati, revisioni e mesi mancanti conservati |
 | Isolamento demo | Rifiuto di directory popolate e symlink; nessun archivio parziale se la generazione fallisce |
+| Migrazione JSON | Dati e decimali identici, PDF verificati, riesecuzione senza duplicati |
+| Destinazione privata | Rifiuto di Git, collegamenti a Git, sorgenti cambiate, file alterati e archivi estranei |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.

@@ -56,4 +56,5 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 - [Struttura e comandi di sviluppo](docs/development.md)
 - [Modello dati e SQLite](docs/data-model.md)
 - [Demo e fixture sintetiche](docs/synthetic-data.md)
+- [Migrazione privata dei dati verificati](docs/legacy-migration.md)
 - [Piano di verifica](docs/test-plan.md)

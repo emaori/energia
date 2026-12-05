@@ -2,7 +2,6 @@
 
 import argparse
 import calendar
-from dataclasses import fields, is_dataclass
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from hashlib import sha256
@@ -15,25 +14,12 @@ from energia.model import (
     Charge, Consumption, Contract, Discrepancy, Document, Invoice, Period, Source,
     Supply, Tariff, Tax,
 )
+from energia.serialization import primitive
 from energia.storage import Archive
 
 D = Decimal
 MONTHS = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
 GENERATOR_VERSION = "energia.synthetic:1"
-
-
-def primitive(value):
-    if is_dataclass(value):
-        return {f.name: primitive(getattr(value, f.name)) for f in fields(value)}
-    if isinstance(value, Decimal):
-        return format(value, "f")
-    if isinstance(value, date):
-        return value.isoformat()
-    if isinstance(value, dict):
-        return {key: primitive(item) for key, item in value.items()}
-    if isinstance(value, (tuple, list)):
-        return [primitive(item) for item in value]
-    return value
 
 
 def cents(value):

@@ -41,3 +41,8 @@ Il volume dell’archivio e le relative migrazioni non devono entrare nei packag
 
 Per Energia si può lavorare direttamente su main. Impostare il task in In Progress all’inizio
 e Done dopo i controlli; la PR è facoltativa. Mantenere l’identità Git e l’account esistenti.
+
+## Archivio verificato esistente
+
+La migrazione dei JSON esistenti è descritta in [migrazione privata](legacy-migration.md).
+I test usano soltanto sorgenti sintetiche, generate in directory temporanee.
