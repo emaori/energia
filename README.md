@@ -13,7 +13,7 @@ M2 include i parser Sorgenia Luce/Gas, i controlli delle discrepanze e l’impor
 con anteprima, duplicati e revisioni. L’importazione è disponibile da Python e da comando locale.
 La dashboard è collegata alle API SQLite e include l’importazione guidata con anteprima PDF e correzioni tracciate.
 Storico, copertura e annullamento controllato delle importazioni sono disponibili nella UI.
-La distribuzione Docker seguirà nella milestone dedicata.
+È disponibile l’installazione con un solo servizio Docker Compose e volume persistente.
 Il prototipo personale esistente resta separato da questo repository.
 
 ## Sviluppo rapido
@@ -29,7 +29,7 @@ make dev
 ```
 
 Apri <http://127.0.0.1:8097>. La porta 8097 permette di mantenere attiva una dashboard esistente sulla 8096.
-Il server è solo per sviluppo locale; la distribuzione Docker sarà introdotta separatamente.
+Per l’installazione con Docker e volume persistente vedere [Docker Compose](docs/docker.md).
 
 ```sh
 make db-init
@@ -58,6 +58,7 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 
 ## Documentazione
 
+- [Docker Compose](docs/docker.md)
 - [Struttura e comandi di sviluppo](docs/development.md)
 - [Modello dati e SQLite](docs/data-model.md)
 - [API e server locale](docs/api.md)

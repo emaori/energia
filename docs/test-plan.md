@@ -42,6 +42,7 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | Preferenza fonti | Consumi e tariffe documentati prevalgono su ricostruzioni dello stesso periodo |
 | Annullamento | Ripristino versione precedente, dipendenze, modifiche successive, snapshot assente e rollback verificati |
 | Storico browser | Annullamento confermato, stato aggiornato e PDF ancora disponibile |
+| Docker | Utente non privilegiato, salute, volume persistente dopo riavvio e ricreazione; UI e importazione con dati sintetici |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.
