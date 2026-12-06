@@ -93,6 +93,20 @@ def run(screenshots=None):
                     if screenshots:mobile.screenshot(path=str(Path(screenshots)/f'mobile-{width}.png'),full_page=True)
                     mobile.close()
                 # Import a new synthetic month, correct a value, compare with the original PDF.
+                page.goto(base+'/#luce/spese')
+                expect(page.locator('.spending-composition')).to_be_visible()
+                values=page.locator('.spending-composition [data-cents]').evaluate_all('(nodes)=>nodes.map(n=>Number(n.dataset.cents))')
+                assert sum(values)==6589
+                expect(page.locator('#page-content')).to_contain_text('Media mensile')
+                page.locator('#tv-control').click()
+                expect(page.locator('#include-tv')).to_be_checked()
+                values=page.locator('.spending-composition [data-cents]').evaluate_all('(nodes)=>nodes.map(n=>Number(n.dataset.cents))')
+                assert sum(values)==8389
+                page.locator('#tv-control').click()
+                expect(page.locator('#include-tv')).not_to_be_checked()
+                page.goto(base+'/#overview')
+                expect(page.locator('.share-card')).to_be_visible()
+                expect(page.locator('.utility-card-comparison')).to_have_count(2)
                 page.goto(base+'/#importa')
                 expect(page.locator('#bill-files')).to_be_visible()
                 record=demo_records()[0]

@@ -52,3 +52,15 @@ e sullo stesso mese dell’anno precedente. I riferimenti sono cercati nell’in
 anche se non compresi nel grafico. Mesi mancanti, base zero, indici non validati e osservazioni
 incompatibili hanno spiegazioni esplicite; più fatture nel mese richiedono una scelta della fonte.
 Le componenti dell’offerta mantengono precisione stampata, stato di validazione e pagina del PDF.
+
+## Riepiloghi di consumi e spese
+
+Le percentuali dei consumi confrontano solo la stessa fornitura e gli stessi mesi dell’anno precedente,
+con copertura del mese completa. Il numero di mesi confrontati e l’eventuale uso di ricostruzioni o stime
+sono visibili. Una base zero o l’assenza di mesi omologhi non produce una percentuale.
+
+La sintesi ripartisce la spesa nota tra Luce e Gas. La pagina Spese mostra componenti, media mensile,
+mese massimo e incidenza delle quote fisse. Quote variabili, fisse, imposte e TV restano distinte;
+la somma coincide con gli importi disponibili. Differenze di quadratura sono esposte a parte.
+Le componenti seguono il periodo generale; una stima per giorni conserva i centesimi ed è indicata.
+Media e massimo non sono calcolati se i mesi non sono interamente allocabili.

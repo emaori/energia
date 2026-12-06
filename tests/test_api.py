@@ -99,6 +99,23 @@ class ApiTests(unittest.TestCase):
         self.assertIsNone(feb['index'])
         self.assertTrue(any(c['kind']=='index' and not c['is_validated'] for c in feb['offer_components']))
 
+    def test_spending_breakdown_and_monthly_indicators_reconcile_without_inventing_allocations(self):
+        data=self.get('/api/dashboard')
+        for utility,total in data['stats'].items():
+            parts=total['breakdown']
+            self.assertEqual(sum(parts[k] for k in ('variable_cents','fixed_cents','taxes_cents','other_cents','reconciliation_cents')),total['service_cents'])
+            self.assertEqual(parts['tv_cents'],total['tv_cents'])
+        electricity=data['stats']['electricity']['spending']
+        self.assertTrue(electricity['without_tv']['complete'])
+        self.assertEqual(electricity['month_count'],2)
+        self.assertEqual(electricity['without_tv']['mean_cents'],'3294.5')
+        self.assertEqual(electricity['with_tv']['mean_cents'],'4194.5')
+        self.assertFalse(data['stats']['gas']['spending']['without_tv']['complete'])
+        self.assertIsNone(data['stats']['gas']['spending']['without_tv']['highest'])
+        partial=self.get('/api/dashboard?utility=gas&start=2030-03&end=2030-03')['stats']['gas']
+        self.assertTrue(partial['breakdown']['unallocated_invoice_ids'])
+        self.assertIsNone(partial['spending']['without_tv']['mean_cents'])
+
     def test_partial_month_filter_never_assigns_the_entire_bimonthly_bill(self):
         result=self.get('/api/dashboard?start=2030-03&end=2030-03')
         self.assertEqual(result['stats']['gas']['service_cents'],0)

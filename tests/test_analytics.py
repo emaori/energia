@@ -69,6 +69,61 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(data['monthly'][0]['electricity']['previous_quantity'],'100')
         self.assertEqual(data['monthly'][0]['electricity']['previous_method'],'document')
 
+    def test_consumption_change_uses_only_matching_complete_months_and_supply(self):
+        self.add('electricity',2029,1,quantity='100')
+        self.add('electricity',2030,1,quantity='150')
+        self.add('electricity',2030,2,quantity='900')
+        c=build_dashboard(self.db,start='2030-01',end='2030-02')['stats']['electricity']['consumption_comparison']
+        self.assertEqual(c['percent_change'],'50.0')
+        self.assertEqual(c['current_quantity'],'150')
+        self.assertEqual(c['pair_count'],1)
+        self.assertTrue(c['partial'])
+        self.db.add_supply(Supply(id='new-home',utility='electricity',label='Synthetic second home',source=self.source))
+        self.db.connection.execute("UPDATE invoices SET supply_id='new-home' WHERE id='electricity-2030-1'")
+        c=build_dashboard(self.db,start='2030-01',end='2030-02')['stats']['electricity']['consumption_comparison']
+        self.assertIsNone(c['percent_change'])
+        self.assertEqual(c['pair_count'],0)
+
+    def test_first_calendar_year_has_no_invalid_previous_year(self):
+        self.add('electricity',1,1,quantity='100')
+        c=build_dashboard(self.db,start='0001-01',end='0001-01')['stats']['electricity']['consumption_comparison']
+        self.assertEqual(c['reason'],'no_comparable_months')
+
+    def test_partial_previous_month_is_not_a_comparable_baseline(self):
+        self.add('electricity',2029,1,start_day=2,quantity='100')
+        self.add('electricity',2030,1,quantity='150')
+        c=build_dashboard(self.db,start='2030-01',end='2030-01')['stats']['electricity']['consumption_comparison']
+        self.assertEqual(c['reason'],'no_comparable_months')
+        self.assertIsNone(c['percent_change'])
+
+    def test_zero_and_reconstructed_consumption_baselines_stay_explicit(self):
+        before=self.add('electricity',2029,1,quantity='0')
+        now=self.add('electricity',2030,1,quantity='150')
+        c=build_dashboard(self.db,start='2030-01',end='2030-01')['stats']['electricity']['consumption_comparison']
+        self.assertEqual(c['reason'],'zero_baseline')
+        self.assertIsNone(c['percent_change'])
+        self.db.connection.execute("UPDATE consumptions SET quantity='100',kind='reconstructed' WHERE invoice_id=?",(before.id,))
+        c=build_dashboard(self.db,start='2030-01',end='2030-01')['stats']['electricity']['consumption_comparison']
+        self.assertEqual(c['percent_change'],'50.0')
+        self.assertEqual(c['reconstructed_pairs'],1)
+
+    def test_expense_parts_preserve_header_and_partial_allocation_exactly(self):
+        from energia.analytics import expense_parts
+        from energia.demo import demo_records
+        invoice=demo_records()[5]
+        parts,missing,tv_missing,estimated=expense_parts(invoice,'2030-03','2030-03')
+        self.assertTrue(missing)
+        self.assertEqual(sum(v for k,v in parts.items() if k!='tv_cents'),0)
+        estimated_parts,missing,_,estimated=expense_parts(invoice,'2030-03','2030-03',True)
+        self.assertFalse(missing)
+        self.assertTrue(estimated)
+        self.assertEqual(sum(v for k,v in estimated_parts.items() if k!='tv_cents'),allocations(invoice,True)[0]['2030-03'])
+        changed=replace(invoice,service_total_cents=invoice.service_total_cents+1,payable_total_cents=invoice.payable_total_cents+1)
+        parts,missing,_,_=expense_parts(changed,'2030-03','2030-04')
+        self.assertFalse(missing)
+        self.assertEqual(parts['reconciliation_cents'],1)
+        self.assertEqual(sum(v for k,v in parts.items() if k!='tv_cents'),changed.service_total_cents)
+
     def test_complete_one_utility_year_is_distinct_from_partial_combined_year(self):
         for month in range(1,13):self.add('electricity',2030,month)
         year=build_dashboard(self.db)['annual'][0]

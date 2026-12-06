@@ -35,6 +35,7 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | Download PDF | Identificativi registrati, hash, HEAD, percorsi arbitrari e symlink verificati |
 | Scritture HTTP | Token, origine e limiti upload; anteprima e conferma separate |
 | Parità tariffe | Confronto in evidenza con differenza assoluta, intervalli invalidi, trend mensile/annuo, filtri locali, più fatture e componenti offerta |
+| Sintesi consumi/spese | Mesi omologhi per fornitura, basi zero/ricostruite, composizione esatta, TV e periodi non allocabili |
 | Dashboard | Dati via API, anni dinamici, tariffe PUN/PSV, dettaglio, CSV e PDF |
 | Browser sintetico | Desktop/mobile 320 e 390 px; filtri tariffari indipendenti, tema e assenza di overflow |
 | Correzioni manuali | Valori originali, motivazione, pagina e provenienza conservati; nuova anteprima ricontrollata |

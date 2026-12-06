@@ -123,8 +123,12 @@ def main():
             assert [(r['id'], r['status']) for r in rows] == [(r['id'], r['status']) for r in all_rows]
             assert {hashlib.sha256(request(r['pdf_url'])).digest() for r in rows} == expected_pdfs
             result = get('/api/dashboard')
-            assert result['stats'] == summary['stats']
-            assert result['tariffs'] == summary['tariffs']
+            # API additions across an upgrade may add explanatory fields; billed facts must stay exact.
+            for utility in ('electricity','gas'):
+                for key in ('service_cents','payable_cents','tv_cents','quantity','invoice_count','unallocated_invoice_ids'):
+                    assert result['stats'][utility][key] == summary['stats'][utility][key]
+            fields=('invoice_id','month','start','end','energy','network','variable','index','index_as_printed','fixed','energy_fixed','components','revision','utility')
+            assert [{k:r[k] for k in fields} for r in result['tariffs']] == [{k:r[k] for k in fields} for r in summary['tariffs']]
             assert len(request('/api/exports/invoices.csv').decode('utf-8-sig').splitlines()) == 5
 
         verify_archive()

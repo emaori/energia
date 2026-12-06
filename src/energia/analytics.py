@@ -102,6 +102,94 @@ def quantity_points(rows,utilities,estimate=False):
     return result
 
 
+PART_KEYS=('variable_cents','fixed_cents','taxes_cents','other_cents','reconciliation_cents','tv_cents')
+
+
+def expense_parts(invoice,start,end,estimate=False):
+    groups={key:0 for key in PART_KEYS}
+    def key(row):
+        if row.category in ('energy','network','system'):return 'variable_cents'
+        return 'fixed_cents' if row.category.endswith('_fixed') else 'other_cents'
+    for row in invoice.charges:groups[key(row)]+=row.amount_cents
+    groups['taxes_cents']=sum(row.amount_cents for row in invoice.taxes)
+    groups['reconciliation_cents']=invoice.service_total_cents-sum(groups.values())
+    groups['tv_cents']=invoice.tv_license_cents
+    weights=period_days(invoice)
+    relevant=[m for m in weights if start<=m<=end]
+    if len(relevant)==len(weights):return groups,False,False,False
+    service,tv,estimated=allocations(invoice,estimate)
+    known=[m for m in relevant if m in service]
+    selected={key:0 for key in PART_KEYS}
+    if estimated:
+        for name,value in groups.items():selected[name]=sum(v for m,v in split_cents(value,weights).items() if m in relevant)
+    elif known:
+        periods={p.id:p for p in invoice.periods}
+        for row in invoice.charges:
+            if row.period_id in periods and periods[row.period_id].starts_on.strftime('%Y-%m') in known:
+                selected[key(row)]+=row.amount_cents
+        for row in invoice.taxes:
+            if row.period_id in periods and periods[row.period_id].starts_on.strftime('%Y-%m') in known:
+                selected['taxes_cents']+=row.amount_cents
+    selected['tv_cents']=sum(tv.get(m,0) for m in relevant)
+    # Includes printed reconciliation differences and cent remainders from explicit estimates.
+    selected['reconciliation_cents']=sum(service.get(m,0) for m in relevant)-sum(selected[k] for k in ('variable_cents','fixed_cents','taxes_cents','other_cents'))
+    return selected,len(known)!=len(relevant),any(m not in tv for m in relevant),estimated
+
+
+def comparable_consumption(rows,utilities,start,end):
+    result={u:{'current_quantity':D(0),'previous_quantity':D(0),'months':set(),'pair_count':0,
+               'considered_pairs':0,'reconstructed_pairs':0,'estimated_pairs':0} for u in UTILITIES}
+    for supply in {r.supply_id for r in rows}:
+        source=[r for r in rows if r.supply_id==supply]
+        u=utilities[supply]
+        points=quantity_points(source,utilities)
+        legacy={}
+        for r in source:
+            value=r.attributes.get('legacy_record',{}).get('previous_year_same_month',{}).get('consumption_kwh' if u=='electricity' else 'consumption_smc')
+            if value is not None and len(period_days(r))==1:legacy[next(iter(period_days(r)))]=D(str(value))
+        source_months={m for row in source for m in period_days(row)}
+        for month in month_keys(month_bounds(start)[0],month_bounds(end)[1]):
+            current=points.get((u,month))
+            if month not in source_months:continue
+            result[u]['considered_pairs']+=1
+            ma,mb=month_bounds(month)
+            coverage_now=coverage(source,ma,mb)
+            if current is None or current['quantity'] is None or coverage_now.covered_days+coverage_now.estimated_days!=(mb-ma).days+1:continue
+            if ma.year==1:continue
+            previous_month=f'{int(month[:4])-1:04}'+month[4:]
+            previous=points.get((u,previous_month))
+            pa,pb=month_bounds(previous_month)
+            coverage_before=coverage(source,pa,pb)
+            if previous and previous['quantity'] is not None and coverage_before.covered_days+coverage_before.estimated_days==(pb-pa).days+1:
+                value,method=previous['quantity'],previous['method']
+            else:value,method=legacy.get(month),'reconstructed'
+            if value is None:continue
+            record=result[u];record['current_quantity']+=current['quantity'];record['previous_quantity']+=value
+            record['months'].add(month);record['pair_count']+=1
+            record['reconstructed_pairs']+=int(method=='reconstructed' or current['method']=='reconstructed')
+            record['estimated_pairs']+=int(method=='estimated' or current['method']=='estimated')
+    for entry in result.values():
+        entry['months']=sorted(entry['months']);entry['month_count']=len(entry['months'])
+        entry['reason']='no_comparable_months' if not entry['pair_count'] else 'zero_baseline' if entry['previous_quantity']==0 else None
+        entry['percent_change']=(entry['current_quantity']/entry['previous_quantity']-1)*100 if entry['reason'] is None else None
+        entry['partial']=entry['pair_count']<entry['considered_pairs']
+    return result
+
+
+def spending_summary(monthly,utility,total):
+    available=[r for r in monthly if r[utility]['invoice_ids']]
+    result={'month_count':len(available)}
+    for include_tv,name in ((False,'without_tv'),(True,'with_tv')):
+        amounts=[(r['month'],r[utility]['service_cents']+(r[utility]['tv_cents'] if include_tv else 0))
+                 for r in available if r[utility]['service_cents'] is not None and (not include_tv or r[utility]['tv_cents'] is not None)]
+        expected=total['service_cents']+(total['tv_cents'] if include_tv else 0)
+        complete=bool(available) and len(amounts)==len(available) and sum(v for _,v in amounts)==expected
+        highest=max(amounts,key=lambda r:(r[1],r[0])) if complete else None
+        result[name]={'complete':complete,'mean_cents':D(expected)/len(amounts) if complete else None,
+                      'highest':{'month':highest[0],'amount_cents':highest[1]} if highest else None}
+    return result
+
+
 def rates(invoice):
     rows=invoice.charges
     quantity=sum((r.quantity for r in invoice.consumptions if r.band=='total'),D(0))
@@ -163,7 +251,8 @@ def build_dashboard(archive,*,start=None,end=None,supply_id=None,basis='consumpt
         raise ValueError('Period exceeds 200 years')
     selected=[]
     monthly={m:{'month':m,**{u:{'service_cents':0,'tv_cents':0,'quantity':D(0),'invoice_ids':[],'missing':False,'quantity_missing':False,'estimated':False} for u in UTILITIES}} for m in month_keys(a,b)}
-    totals={u:{'service_cents':0,'payable_cents':0,'tv_cents':0,'quantity':D(0),'invoice_count':0,'unallocated_invoice_ids':[]} for u in UTILITIES}
+    totals={u:{'service_cents':0,'payable_cents':0,'tv_cents':0,'quantity':D(0),'invoice_count':0,'unallocated_invoice_ids':[],
+               'breakdown':{**{k:0 for k in PART_KEYS},'unallocated_invoice_ids':[],'tv_unallocated':False,'estimated':False}} for u in UTILITIES}
     annual={}
     unallocated=set()
     for row in rows:
@@ -178,6 +267,10 @@ def build_dashboard(archive,*,start=None,end=None,supply_id=None,basis='consumpt
         amount=row.service_total_cents if contained else sum(service.get(m,0) for m in relevant)
         television=row.tv_license_cents if contained else sum(tv.get(m,0) for m in relevant)
         t['service_cents']+=amount;t['tv_cents']+=television;t['payable_cents']+=amount+television
+        parts,missing_parts,missing_tv,estimated_parts=expense_parts(row,start,end,allocation=='days')
+        for k,value in parts.items():t['breakdown'][k]+=value
+        if missing_parts:t['breakdown']['unallocated_invoice_ids'].append(row.id)
+        t['breakdown']['tv_unallocated']|=missing_tv;t['breakdown']['estimated']|=estimated_parts
         if not contained and any(m not in service for m in relevant):t['unallocated_invoice_ids'].append(row.id)
         for m in relevant:
             entry=monthly[m][u];entry['invoice_ids'].append(row.id);entry['estimated']|=estimated
@@ -234,6 +327,10 @@ def build_dashboard(archive,*,start=None,end=None,supply_id=None,basis='consumpt
         quantities=[r[u]['quantity'] for r in monthly.values() if r[u]['quantity'] is not None]
         totals[u]['quantity']=sum(quantities,D(0)) if quantities else None
         totals[u]['quantity_partial']=any(r[u]['invoice_ids'] and r[u]['quantity'] is None for r in monthly.values())
+    comparisons=comparable_consumption(rows,utility,start,end)
+    for u in UTILITIES:
+        totals[u]['consumption_comparison']=comparisons[u]
+        totals[u]['spending']=spending_summary(list(monthly.values()),u,totals[u])
     if basis!='consumption':
         annual={}
         for row in selected:

@@ -9,8 +9,8 @@ Usa codice e fixture sintetiche; nessun dataset o screenshot privato viene copia
 | Variazioni tariffarie | Clic sul grafico apriva le fatture; assente pannello mensile/annuo, seconda serie delle quote fisse | ZSY-101: ripristinato |
 | Periodi tariffari | Grafico e tabella ignoravano il periodo generale; confronto senza controllo cronologico | ZSY-101: filtri separati e intervalli verificati |
 | Offerta | Componenti visibili soltanto nel dettaglio della fattura | ZSY-101: tabella con stato e pagina PDF |
-| Consumi | Percentuale annua sui mesi omologhi assente dai riepiloghi | ZSY-102: da ripristinare |
-| Spese | Assenti ripartizione Luce/Gas, composizione e indicatori della pagina Spese | ZSY-102: da ripristinare |
+| Consumi | Percentuale annua sui mesi omologhi assente dai riepiloghi | ZSY-102: ripristinato |
+| Spese | Assenti ripartizione Luce/Gas, composizione e indicatori della pagina Spese | ZSY-102: ripristinato |
 | Discrepanze | Mancavano mese, rilevanza, categoria, conteggi e dati del confronto | ZSY-103: da ripristinare |
 | Bollette | Ricerca per nome del mese e ordinamento assenti; meno informazioni e controlli, CSV scollegato dalla ricerca | ZSY-103: da ripristinare |
 | Dettaglio | Navigazione precedente/successiva assente | ZSY-103: da ripristinare |
