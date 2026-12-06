@@ -9,7 +9,7 @@ make demo DEMO_DIR=data/demo-alternativa
 Il generatore crea sei PDF di tre pagine, `expected.json` e `energia.sqlite`.
 La destinazione predefinita è `data/demo`, separata da `data/energia.sqlite`.
 Una directory già popolata viene rifiutata. Per rigenerare, scegliere un’altra directory nuova o vuota.
-La UI iniziale non è ancora collegata alla demo: il collegamento al database è previsto nei task della dashboard.
+Per aprire la demo nella UI: `energia --data-dir data/demo --port 8099`, poi visitare <http://127.0.0.1:8099>. Non usarla come destinazione per fatture reali.
 
 ## Scenari e risultati attesi
 

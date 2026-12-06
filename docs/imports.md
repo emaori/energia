@@ -86,7 +86,7 @@ Il controllo dei byte non sostituisce i limiti di memoria/tempo del processo ser
 
 La migrazione 2 aggiunge la cronologia dei batch. L’anteprima apre lo schema precedente in sola lettura;
 la conferma applica le migrazioni prima della transazione di importazione.
-Il backup automatico delle migrazioni sarà introdotto nel task di backup di M4.
+Prima delle migrazioni di archivi esistenti viene creato un [backup completo verificabile](backups.md); se fallisce, lo schema non cambia.
 
 ## Anteprima nella UI e correzioni
 

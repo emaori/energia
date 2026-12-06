@@ -25,7 +25,7 @@ Database, documenti e report restano privati, fuori da repository e contesto Doc
 
 Con gli stessi input il comando verifica l’archivio esistente e segnala le fatture già presenti.
 Una sorgente cambiata, dati alterati in destinazione o una directory con contenuti estranei producono un errore.
-Non vengono aggiornati o sostituiti dati in silenzio. Per nuove bollette servirà l’importatore incrementale.
+Non vengono aggiornati o sostituiti dati in silenzio. Per nuove bollette usare l’[importatore incrementale](imports.md).
 
 ## Precisione e completezza
 
@@ -35,4 +35,4 @@ Restano conservati letture, condizioni contrattuali, storico ricostruito e anoma
 Gli indici non riconciliati mantengono valore originale e stato non validato.
 
 Quando una data contrattuale non è interpretabile, l’offerta resta nei metadati originali:
-non viene creata una data di inizio inventata. Questa migrazione non collega ancora la dashboard al database.
+non viene creata una data di inizio inventata. Per consultare l’archivio avviare `energia --data-dir ../energia-private`.

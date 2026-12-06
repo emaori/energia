@@ -45,6 +45,8 @@ Non correggere silenziosamente valori discordanti. Conservare il valore original
 marcare le tariffe non validate e descrivere l’anomalia con `Discrepancy`.
 Il registro verifica il contratto tecnico; la riconciliazione economica è un controllo separato.
 
+Per l’integrazione completa e i test richiesti vedere [aggiungere un parser](adding-a-parser.md).
+
 ## Uso e aggiunta di un fornitore
 
 ```python

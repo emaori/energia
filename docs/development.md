@@ -3,7 +3,7 @@
 ## Struttura
 
 ```text
-src/energia/              Modello, archivio e server di sviluppo
+src/energia/              Modello, archivio e server personale
 src/energia/parsers/      Contratto, registro e lettura PDF; moduli dei fornitori separati
 src/energia/ui/           HTML, CSS e JavaScript senza build
 tests/                  Verifiche HTTP e isolamento dei file personali

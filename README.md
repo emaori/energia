@@ -1,75 +1,89 @@
 # Energia
 
-Archivio personale di bollette luce e gas, con licenza [MIT](LICENSE).
-Il progetto è pensato per installazioni autonome con Python, UI JavaScript e SQLite.
-Il supporto iniziale previsto riguarda PDF Sorgenia completi degli elementi di dettaglio, nei formati verificati.
+Un archivio personale per capire le bollette di luce e gas: consumi, tariffe, spese,
+PDF originali e discrepanze. Self-hosted, con SQLite e licenza [MIT](LICENSE).
+I dati restano nella propria installazione. L’estrazione è locale, senza AI o servizi esterni.
 
-## Stato
+## Installazione con Docker
 
-Il repository contiene server locale, UI iniziale, archivio SQLite e generatore di dati sintetici per demo e test.
-Il modello comune supporta migrazioni, transazioni e precisione decimale.
-È disponibile l’interfaccia estendibile dei parser, con lettura PDF locale e provenienza dei dati.
-M2 include i parser Sorgenia Luce/Gas, i controlli delle discrepanze e l’importazione PDF/ZIP
-con anteprima, duplicati e revisioni. L’importazione è disponibile da Python e da comando locale.
-La dashboard è collegata alle API SQLite e include l’importazione guidata con anteprima PDF e correzioni tracciate.
-Storico, copertura, annullamento controllato delle importazioni e backup/ripristino verificato sono disponibili nella UI.
-Sono disponibili Docker Compose, CI e pubblicazione GHCR per amd64/arm64 tramite tag verificati.
-Il prototipo personale esistente resta separato da questo repository.
+Servono Docker Engine con Compose oppure Docker Desktop. Scaricare [compose.yaml](compose.yaml)
+in una cartella dedicata, aprire il terminale in quella cartella ed eseguire:
 
-## Sviluppo rapido
+```sh
+docker compose up -d
+docker compose ps
+```
 
-Servono Python 3.11+ con SQLite 3.37+ e Make. Per verificare anche la sintassi JavaScript serve Node.js.
-Avvio, SQLite e generazione della demo usano la standard library.
-La lettura dei PDF usa pypdf, installato con il package.
+Aprire <http://127.0.0.1:8098>. L’archivio parte vuoto: dalla sezione **Importa** caricare PDF o ZIP,
+controllare dati e documenti, poi confermare. Non servono Python, database separati o compilazione della UI.
+L’immagine GHCR contiene entrambe le architetture `amd64` e `arm64` (inclusi i Mac Apple Silicon).
+
+SQLite, PDF e copie di sicurezza sono nel volume `archive`, montato su `/data`.
+La porta è accessibile soltanto dal computer che esegue Docker; il servizio personale non include login multiutente.
+Per cambiare porta: `ENERGIA_PORT=8099 docker compose up -d`.
+Non usare `docker compose down -v` per aggiornare: elimina anche l’archivio.
+
+## Cosa puoi fare
+
+- Consultare tariffe e componenti, confrontarne la variazione percentuale su periodi indipendenti per Luce/Gas.
+- Navigare spese, consumi, totali annui e dettaglio mensile; scaricare PDF originali e riepiloghi CSV.
+- Aggiungere mesi nuovi o passati, gestire duplicati e revisioni, correggere i dati con provenienza e motivazione.
+- Vedere discrepanze, copertura e stime esplicite; consultare lo storico e annullare importazioni verificate.
+- Scaricare e ripristinare un backup ZIP completo dalla vista **Storico** o da comando.
+
+## Bollette supportate e limiti
+
+Supporto iniziale: **Sorgenia Luce e Gas con testo estraibile ed Elementi di dettaglio**,
+nei formati verificati con Scontrino dell’energia e Box dell’offerta.
+Non è garantita la lettura di tutti i formati Sorgenia, dei PDF senza dettaglio, delle scansioni
+(OCR non disponibile) o di altri fornitori. Non viene effettuato accesso al portale Sorgenia.
+
+Gli importi e i valori stampati restano verificabili sul PDF; le discrepanze non vengono corrette silenziosamente.
+Mesi mancanti e totali parziali sono segnalati. Una ripartizione non documentata viene effettuata soltanto
+scegliendo esplicitamente una stima. [Compatibilità ed errori](docs/troubleshooting.md).
+
+## Aggiornamenti e backup
+
+Nella vista **Storico**, scegliere **Scarica backup ZIP** e conservarlo anche fuori dal volume Docker.
+Per ripristinarlo, caricarlo nella stessa vista e confermare la sostituzione dopo l’anteprima.
+Prima delle migrazioni viene salvata anche una copia automatica nel volume.
+
+Per aggiornare, scaricare il file Compose della versione desiderata e avviare:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Il volume rimane invariato. Usare tag espliciti o digest per fissare la versione;
+vedere [Docker](docs/docker.md), [distribuzione](docs/distribution.md) e [backup/ripristino](docs/backups.md).
+Per diagnosi: `docker compose ps` e `docker compose logs --tail=50`.
+
+## Sviluppo e contributi
+
+Servono Python 3.11+ con SQLite 3.37+, Make e Node.js per i controlli JavaScript.
+L’esecuzione Python locale usa lock del filesystem Linux/macOS; su Windows usare Docker.
 
 ```sh
 git clone https://github.com/emaori/energia.git
 cd energia
-make dev
-```
-
-Apri <http://127.0.0.1:8097>. La porta 8097 permette di mantenere attiva una dashboard esistente sulla 8096.
-Per l’installazione con Docker e volume persistente vedere [Docker Compose](docs/docker.md).
-
-```sh
-make db-init
-make demo
-make dev DEV_PORT=8098
-```
-
-Per le verifiche di sviluppo:
-
-```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e .
 make check
+make dev
 ```
 
-Senza Make: `PYTHONPATH=src python3 -m energia` per l’avvio e
-`PYTHONPATH=src python3 -m unittest discover -s tests -v` per i test.
-
-## Dati personali
-
-L’archivio locale è destinato alla directory `data/`, esclusa da Git e dal contesto Docker.
-Anche PDF, esportazioni JSON/CSV, database, backup e credenziali sono esclusi.
-Gli esempi pubblici dovranno usare dati sintetici. Le esclusioni non rimuovono file già committati:
-controlla sempre il contenuto del commit e degli artefatti prima di condividerli.
+La variante locale usa <http://127.0.0.1:8097>. Per una demo separata: `make demo`, poi
+`energia --data-dir data/demo --port 8099`. Per compilare il container vedere [Docker](docs/docker.md).
+Supporto best effort, senza SLA; seguire [CONTRIBUTING](CONTRIBUTING.md) per segnalazioni e nuovi parser.
+**Non allegare bollette reali, database, backup, credenziali o screenshot personali** alle issue o ai contributi.
 
 ## Documentazione
 
-- [Immagini e distribuzione](docs/distribution.md)
-- [Controlli automatici](docs/ci.md)
-- [Docker Compose](docs/docker.md)
-- [Backup e ripristino](docs/backups.md)
-- [Struttura e comandi di sviluppo](docs/development.md)
-- [Modello dati e SQLite](docs/data-model.md)
-- [API e server locale](docs/api.md)
-- [Dashboard e verifica browser](docs/dashboard.md)
-- [Demo e fixture sintetiche](docs/synthetic-data.md)
-- [Interfaccia dei parser](docs/parsers.md)
-- [Controlli e copertura](docs/validation.md)
-- [Importazione PDF/ZIP](docs/imports.md)
-- [Copertura, storico e annullamento](docs/history.md)
-- [Migrazione privata dei dati verificati](docs/legacy-migration.md)
-- [Piano di verifica](docs/test-plan.md)
+[Importazione](docs/imports.md) · [Dashboard](docs/dashboard.md) · [Discrepanze](docs/validation.md) ·
+[Copertura e storico](docs/history.md) · [Problemi comuni](docs/troubleshooting.md) ·
+[Sviluppo](docs/development.md) · [Modello dati](docs/data-model.md) · [API](docs/api.md) ·
+[Nuovi parser](docs/adding-a-parser.md) · [Contratto dei parser](docs/parsers.md) ·
+[Fixture sintetiche](docs/synthetic-data.md) · [CI](docs/ci.md) · [Piano di verifica](docs/test-plan.md) ·
+[Migrazione dell’archivio verificato](docs/legacy-migration.md).
