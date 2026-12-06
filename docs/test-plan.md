@@ -49,8 +49,12 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | CI artefatti | Credenziali riconoscibili rifiutate; canary sintetici assenti da package, contesto e tutti gli strati finali |
 | Pubblicazione | Tag prerelease dopo CI, indice amd64/arm64, esecuzione delle due architetture, etichette OCI e accesso anonimo |
 | Documentazione | README per installazione pulita, aggiornamento, backup, compatibilità, diagnosi e contributi con soli dati sintetici |
+| Flusso completo | Archivio vuoto, ZIP fuori ordine, duplicati, rettifica, sostituzione immagine e ripristino su secondo volume vuoto |
+| Confronto privato | Copie temporanee esterne a Git; importazione diretta, migrazione, backup/ripristino e input invariati; nessun dato reale nei risultati pubblici |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.
 Le verifiche del contesto Docker e del package vanno ripetute quando cambiano le regole di distribuzione.
 Il repository usa esclusivamente dati di prova sintetici.
+
+Il protocollo di rilascio è descritto in [verifica del rilascio](release-verification.md).

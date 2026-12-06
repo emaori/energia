@@ -7,7 +7,7 @@ Non usa l’archivio personale né segreti dei portali dei fornitori.
 - Python 3.11/3.13 e Node 24: parser, SQLite, importazioni, calcoli, API, backup e test JavaScript.
 - Browser Chromium: desktop e mobile 320/390 px, tariffe indipendenti, PDF, importazione, correzione, annullamento e backup/ripristino.
 - Artefatti: wheel/sorgenti, UI installata fuori dal checkout, contesto Docker e tutti gli strati dell’immagine finale.
-- Compose: salute, utente non privilegiato, accesso locale, importazione sintetica e persistenza dopo riavvio/ricreazione.
+- Compose: salute, utente non privilegiato, accesso locale, mesi fuori ordine, duplicati, rettifiche, persistenza dopo riavvio/ricreazione e ripristino su un secondo volume vuoto.
 
 Il controllo degli artefatti inserisce canary sintetici in posizioni che devono rimanere escluse.
 Rifiuta file personali e formati di credenziali riconoscibili prima della build; controlla che i canary

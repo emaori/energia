@@ -51,4 +51,4 @@ e Done dopo i controlli; la PR è facoltativa. Mantenere l’identità Git e l�
 La migrazione dei JSON esistenti è descritta in [migrazione privata](legacy-migration.md).
 I test usano soltanto sorgenti sintetiche, generate in directory temporanee.
 
-Verifica Docker isolata: `python scripts/container_smoke.py`. Crea e rimuove soltanto un proprio progetto Compose e volume sintetico.
+Verifica Docker isolata: `python scripts/container_smoke.py`. Crea e rimuove soltanto propri progetti Compose e volumi sintetici. Il flusso completo è descritto in [verifica del rilascio](release-verification.md).
