@@ -5,6 +5,18 @@ PDF originali e discrepanze. Self-hosted, con SQLite e licenza [MIT](LICENSE).
 Versione **0.1.0** · [Novità](CHANGELOG.md).
 I dati restano nella propria installazione. L’estrazione è locale, senza AI o servizi esterni.
 
+## Anteprima
+
+Schermate della dashboard con **dati dimostrativi sintetici**.
+
+**Desktop · tema scuro**
+
+![Dashboard desktop: riepilogo di luce e gas, andamento e ripartizione delle spese](docs/images/dashboard-desktop.png)
+
+**Mobile · tema chiaro**
+
+<img src="docs/images/dashboard-mobile.png" alt="Dashboard mobile: riepilogo delle spese e navigazione adattata allo smartphone" width="300">
+
 ## Installazione con Docker
 
 Servono Docker Engine con Compose oppure Docker Desktop. Scaricare [compose.yaml](compose.yaml)
