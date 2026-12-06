@@ -1,43 +1,28 @@
-# Only application source and package metadata enter the build context.
+# Application code and explicit UI assets only. Real archives never enter the context.
 **
 !LICENSE
 !pyproject.toml
 !README.md
-!src/
-!src/**
+!src/energia/**/*.py
+!src/energia/ui/index.html
+!src/energia/ui/assets/app.js
+!src/energia/ui/assets/core.js
+!src/energia/ui/assets/charts.js
+!src/energia/ui/assets/imports.js
+!src/energia/ui/assets/history.js
+!src/energia/ui/assets/backups.js
+!src/energia/ui/assets/styles.css
 
-# Exclude private and generated files even if placed inside src/.
+# Reserved local directories stay private even if accidentally nested under src/.
 **/__pycache__/
-**/*.py[cod]
-**/*.[pP][dD][fF]
-**/*.[cC][sS][vV]
-**/*.[jJ][sS][oO][nN]
-**/data.js
-**/*.sqlite
-**/*.sqlite3
-**/*.db
-**/*-wal
-**/*-shm
-**/*-journal
-**/*.zip
-**/*.tar
-**/*.tar.gz
-**/*.tgz
-**/.env
-**/.env.*
-**/*.pem
-**/*.key
-**/*.p12
-**/*.pfx
-**/credentials*
-**/secrets/
 **/data/
 **/originals/
 **/sources/
 **/backups/
 **/private/
 **/local/
-**/*.egg-info/
+**/secrets/
+**/.ssh/
 **/screenshots/
 **/downloads/
 **/uploads/

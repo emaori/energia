@@ -30,6 +30,7 @@ include-package-data = false
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["energia*"]
+namespaces = false
 
 [tool.setuptools.package-data]
 energia = ["ui/index.html", "ui/assets/app.js", "ui/assets/core.js", "ui/assets/imports.js", "ui/assets/history.js", "ui/assets/backups.js", "ui/assets/charts.js", "ui/assets/styles.css"]

@@ -58,6 +58,7 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 
 ## Documentazione
 
+- [Controlli automatici](docs/ci.md)
 - [Docker Compose](docs/docker.md)
 - [Backup e ripristino](docs/backups.md)
 - [Struttura e comandi di sviluppo](docs/development.md)
