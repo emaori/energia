@@ -1,0 +1,5 @@
+# Source build override: docker compose -f compose.yaml -f compose.build.yaml up -d --build
+services:
+  energia:
+    image: ${ENERGIA_IMAGE:-energia:local}
+    build: .

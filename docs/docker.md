@@ -4,7 +4,7 @@ Servono Docker Engine con il plugin Compose oppure Docker Desktop. Un solo servi
 server, API e UI; SQLite e PDF rimangono nel volume `archive`, montato su `/data`.
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 docker compose ps
 ```
 
@@ -15,9 +15,11 @@ Il controllo di salute interroga `/api/health`, senza dipendenze esterne.
 
 ## Aggiornamento e persistenza
 
+Creare prima un [backup](backups.md). L’immagine precompilata è descritta in [distribuzione](distribution.md).
+
 ```sh
-git pull
-docker compose up -d --build --force-recreate
+docker compose pull
+docker compose up -d --force-recreate
 docker compose logs --tail=50
 ```
 
@@ -31,3 +33,12 @@ scrivibile dall’UID 10001; non montare l’archivio in due installazioni in sc
 
 Il contesto Docker ammette solo codice e metadati del package. Database, PDF, backup, credenziali,
 fixture e directory personali sono esclusi da `.dockerignore` e non vengono copiati nell’immagine.
+
+## Compilazione da sorgente
+
+```sh
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
+```
+
+L’override usa il tag locale `energia:local`. Per aggiornare da sorgente: `git pull` e ripetere il comando.
+Non richiede accesso a GHCR; il volume e la configurazione sono gli stessi della variante precompilata.

@@ -47,6 +47,7 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | Backup ostile | ZIP corrotti, link, traversal, file extra, impronte e schema alterati rifiutati |
 | Backup browser/API | Download protetto, caricamento, anteprima e conferma con copia precedente |
 | CI artefatti | Credenziali riconoscibili rifiutate; canary sintetici assenti da package, contesto e tutti gli strati finali |
+| Pubblicazione | Tag prerelease dopo CI, indice amd64/arm64, esecuzione delle due architetture, etichette OCI e accesso anonimo |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.

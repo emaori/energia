@@ -1,0 +1,94 @@
+name: Publish container
+
+on:
+  push:
+    tags: ['v[0-9]*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/emaori/energia
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate release tag
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo 'Expected a semantic version tag, such as v0.1.0-rc.1' >&2
+            exit 1
+          fi
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: meta
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=auto
+          tags: |
+            type=semver,pattern={{version}}
+            type=sha,format=long,prefix=sha-
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        id: build
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            REVISION=${{ github.sha }}
+          provenance: mode=min
+      - name: Verify published architectures and runtime
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          EXPECTED_REVISION: ${{ github.sha }}
+        run: |
+          docker buildx imagetools inspect "$IMAGE:$VERSION" --raw > "$RUNNER_TEMP/energia-manifest.json"
+          python - "$RUNNER_TEMP/energia-manifest.json" <<'PY'
+          import json,sys
+          data=json.load(open(sys.argv[1]))
+          platforms={(m.get('platform',{}).get('os'),m.get('platform',{}).get('architecture')) for m in data['manifests']}
+          assert {('linux','amd64'),('linux','arm64')} <= platforms,platforms
+          PY
+          export EXPECTED_APP_VERSION
+          EXPECTED_APP_VERSION=$(PYTHONPATH=src python -c 'from energia import __version__;print(__version__)')
+          for platform in linux/amd64 linux/arm64; do
+            docker pull --platform "$platform" "$IMAGE:$VERSION"
+            docker image inspect "$IMAGE:$VERSION" --format '{{json .Config.Labels}}' > "$RUNNER_TEMP/energia-labels.json"
+            python - "$RUNNER_TEMP/energia-labels.json" <<'PYLABELS'
+          import json,os,sys
+          labels=json.load(open(sys.argv[1]))
+          assert labels['org.opencontainers.image.version']==os.environ['VERSION']
+          assert labels['org.opencontainers.image.revision']==os.environ['EXPECTED_REVISION']
+          assert labels['org.opencontainers.image.source']=='https://github.com/emaori/energia'
+          assert labels['org.opencontainers.image.licenses']=='MIT'
+          PYLABELS
+            docker run --rm --platform "$platform" --entrypoint python -e EXPECTED_APP_VERSION "$IMAGE:$VERSION" -c 'import os;from pathlib import Path;from energia import __version__;from energia.server import ASSETS,UI_ROOT;assert __version__==os.environ["EXPECTED_APP_VERSION"];assert os.geteuid()==10001;assert not list(Path("/data").iterdir());assert all((UI_ROOT/p).is_file() for p,k in ASSETS.values())'
+          done
+          echo "Published $IMAGE:$VERSION with amd64/arm64; verify anonymous access after the first package visibility change." >> "$GITHUB_STEP_SUMMARY"

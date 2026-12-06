@@ -34,7 +34,7 @@ def main():
     name = 'energia-qa-' + uuid.uuid4().hex[:12]
     image = args.image or name + ':test'
     env = {**os.environ, 'ENERGIA_IMAGE': image, 'ENERGIA_PORT': '0'}
-    compose = ['docker', 'compose', '--project-name', name, '--file', str(ROOT / 'compose.yaml')]
+    compose = ['docker', 'compose', '--project-name', name, '--file', str(ROOT / 'compose.yaml'), '--file', str(ROOT / 'compose.build.yaml')]
 
     def run(command, **options):
         return subprocess.check_output(command, cwd=ROOT, env=env, **options)

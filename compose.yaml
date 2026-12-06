@@ -1,7 +1,6 @@
 services:
   energia:
-    image: ${ENERGIA_IMAGE:-energia:local}
-    build: .
+    image: ${ENERGIA_IMAGE:-ghcr.io/emaori/energia:0.1.0-rc.1}
     ports:
       - "127.0.0.1:${ENERGIA_PORT:-8098}:8080"
     volumes:

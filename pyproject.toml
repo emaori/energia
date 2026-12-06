@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "energia-bollette"
-version = "0.1.0.dev0"
+version = "0.1.0rc1"
 description = "Archivio personale di bollette luce e gas"
 readme = "README.md"
 requires-python = ">=3.11"

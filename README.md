@@ -13,7 +13,7 @@ M2 include i parser Sorgenia Luce/Gas, i controlli delle discrepanze e l’impor
 con anteprima, duplicati e revisioni. L’importazione è disponibile da Python e da comando locale.
 La dashboard è collegata alle API SQLite e include l’importazione guidata con anteprima PDF e correzioni tracciate.
 Storico, copertura, annullamento controllato delle importazioni e backup/ripristino verificato sono disponibili nella UI.
-È disponibile l’installazione con un solo servizio Docker Compose e volume persistente.
+Sono disponibili Docker Compose, CI e pubblicazione GHCR per amd64/arm64 tramite tag verificati.
 Il prototipo personale esistente resta separato da questo repository.
 
 ## Sviluppo rapido
@@ -58,6 +58,7 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 
 ## Documentazione
 
+- [Immagini e distribuzione](docs/distribution.md)
 - [Controlli automatici](docs/ci.md)
 - [Docker Compose](docs/docker.md)
 - [Backup e ripristino](docs/backups.md)
