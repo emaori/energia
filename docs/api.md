@@ -36,6 +36,16 @@ senza perdere le fatture selezionate con emissione/scadenza in altri mesi.
 Anni e limiti del periodo provengono dall’archivio. I filtri sconosciuti o ripetuti sono rifiutati.
 Gli endpoint di riepilogo non restituiscono percorsi locali assoluti.
 
+Solo `/api/invoices` e `/api/exports/invoices.csv` accettano anche `search` (massimo 200 caratteri)
+e `sort=asc|desc`. La ricerca comprende numero, mesi di competenza in italiano e date ISO o `GG/MM/AAAA`.
+L’ordine esplicito segue fine competenza, emissione e ID; senza `sort` resta l’ordine storico dell’API.
+Lista e CSV usano gli stessi filtri.
+
+Le discrepanze del riepilogo espongono anche `category`, `comparisons`, `difference`, `display_rule`,
+`resolution_note` e `pdf_sources`. Le fonti rinviano a fatture registrate e pagine valide;
+i dettagli originali restano conservati. Importi in `EUR_cent` e prezzi decimali mantengono unità distinte.
+Uno scostamento non viene trasformato automaticamente in `financial_effect_cents`: `null` significa non accertato.
+
 Il riepilogo distingue totale documentato nel periodo, allocazioni mensili e somme note parziali.
 Una bolletta su più mesi non viene assegnata interamente a un singolo mese filtrato.
 `allocation=days` richiede esplicitamente una stima proporzionale ai giorni, conservando i centesimi totali.

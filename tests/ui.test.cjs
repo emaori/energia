@@ -45,3 +45,18 @@ test('tariff history preserves missing months inside a selected interval',()=>{
   assert.equal(rows[1].primary,null);assert.match(rows[1].note,/Nessuna tariffa/);
   assert.deepEqual(C.tariffMonths([{month:'2030-03',variable:'.2'}],'2030-01','2030-01','variable'),[]);
 });
+test('bill searches include Italian month names, all periods and due dates',()=>{
+  const rows=[{id:'jan',number:'SYNTH-JAN',issued_on:'2030-02-05',due_on:'2030-02-25',periods:[{starts_on:'2030-01-01',ends_on:'2030-01-31'}]},
+    {id:'spring',number:'SYNTH-SPRING',issued_on:'2030-05-05',due_on:'2030-05-25',periods:[{starts_on:'2030-03-01',ends_on:'2030-04-30'}]}];
+  assert.deepEqual(C.filterBills(rows,'APRILE').map(r=>r.id),['spring']);
+  assert.deepEqual(C.filterBills(rows,'25/02/2030').map(r=>r.id),['jan']);
+  assert.deepEqual(C.filterBills(rows,'','desc').map(r=>r.id),['spring','jan']);
+  assert.deepEqual(C.filterBills(rows,'','asc').map(r=>r.id),['jan','spring']);
+  assert.deepEqual(rows.map(r=>r.id),['jan','spring']);
+});
+test('context CSV keeps missing values distinct and protects spreadsheet formulas',()=>{
+  const value=C.csv([['Value','Missing','Zero'],['=synthetic-formula',null,0],['semi;colon','quote"',-10]]);
+  assert.ok(value.startsWith('\ufeff'));
+  assert.ok(value.includes('"\'=synthetic-formula";"";"0"'));
+  assert.ok(value.includes('"semi;colon";"quote""";"-10"'));
+});

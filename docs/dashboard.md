@@ -20,7 +20,8 @@ verificato restano riconoscibili. kWh e Smc non vengono sommati.
 
 Grafici SVG locali, tabelle scorrevoli, controlli da tastiera, tema chiaro/scuro e layout mobile.
 Nessun servizio di grafici, font o libreria remota è necessario alla consultazione.
-Il CSV esporta le fatture del filtro corrente. Il PDF è aperto o scaricato tramite l’API con verifica dell’impronta.
+Il pulsante CSV esporta i dati della vista: sintesi mensile, discrepanze filtrate oppure fatture.
+Il PDF è aperto o scaricato tramite l’API con verifica dell’impronta.
 
 ## Verifica browser
 
@@ -64,3 +65,19 @@ mese massimo e incidenza delle quote fisse. Quote variabili, fisse, imposte e TV
 la somma coincide con gli importi disponibili. Differenze di quadratura sono esposte a parte.
 Le componenti seguono il periodo generale; una stima per giorni conserva i centesimi ed è indicata.
 Media e massimo non sono calcolati se i mesi non sono interamente allocabili.
+
+## Bollette e discrepanze
+
+La ricerca delle bollette riconosce numero, mese italiano, mesi coperti da una fattura multiperiodo,
+emissione e scadenza. Ricerca e ordine sono distinti per utenza/fornitura e valgono anche per il CSV;
+i riepiloghi restano legati al periodo generale. L’elenco mostra consumi, scadenza, avvisi e download PDF.
+Nel dettaglio, **Precedente/Successiva nell’elenco** segue la stessa selezione e lo stesso ordine.
+Nello Storico segue anche il filtro di stato.
+
+Le discrepanze hanno filtri per utenza, stato, mese, rilevanza e categoria, conteggio visibile e reset.
+Quando disponibili, mostrano valori confrontati, scostamento, spiegazione e link alle pagine PDF registrate.
+Lo scostamento tra due valori resta distinto dall’effetto economico: un impatto sconosciuto è vuoto nel CSV,
+mentre un impatto verificato nullo è zero. Non vengono creati collegamenti a percorsi locali arbitrari.
+
+Il CSV della sintesi conserva centesimi, canone TV, totale noto e totale completo separati.
+Dati mancanti e totali incompleti non diventano zero; le ripartizioni stimate sono indicate.

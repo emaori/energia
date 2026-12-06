@@ -366,7 +366,10 @@ def build_dashboard(archive,*,start=None,end=None,supply_id=None,basis='consumpt
     tariffs=[{**primitive(rates(r)),'utility':utility[r.supply_id]} for r in rows]
     tariffs.sort(key=lambda r:(r['end'],r['quality_rank'],r['issued_on'],r['invoice_id']))
     latest={u:next((r for r in reversed(tariffs) if r['utility']==u),None) for u in UTILITIES}
-    issues=[{'invoice_id':r.id,'utility':utility[r.supply_id],'month':max(period_days(r)),'pdf_url':pdf_url(r.id),**primitive(d)} for r in selected for d in r.discrepancies]
+    from energia.presentation import discrepancy_view
+    source_rows=archive.list_invoices(include_inactive=True)
+    source_documents={d.id:d for d in archive.list_documents()}
+    issues=[discrepancy_view(d,r,utility[r.supply_id],source_rows,source_documents) for r in selected for d in r.discrepancies]
     return primitive(dict(supplies=supplies,invoices=[invoice_view(r,utility[r.supply_id]) for r in selected],tariffs=tariffs,
                           monthly=list(monthly.values()),annual=sorted(annual.values(),key=lambda r:r['year']),discrepancies=issues,
                           imports=archive.import_history(),years=sorted({int(m[:4]) for m in all_months}),bounds={'start':all_months[0],'end':all_months[-1]},

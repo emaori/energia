@@ -32,5 +32,17 @@
               note:!candidates.length?'Nessuna tariffa nel mese':!primary?'Valore mancante, non validato o più tariffe incompatibili':null};
     });
   }
-  return {rateOrder,tariffChange,tariffMonths,monthsBetween,pickRate,escape,number,money,price,percent,month,date,cap,compare,metric,offsetMonth,utilityNames:{electricity:'Luce',gas:'Gas'}};
+  function filterBills(rows,search='',sort='desc'){
+    const needle=search.trim().toLocaleLowerCase('it-IT');
+    const result=rows.filter(r=>{
+      if(!needle)return true;
+      const periods=r.periods||[],dates=[r.issued_on,r.due_on,...periods.flatMap(p=>[p.starts_on,p.ends_on])].filter(Boolean);
+      const periodMonths=periods.flatMap(p=>monthsBetween(p.starts_on.slice(0,7),p.ends_on.slice(0,7)));
+      return [r.number,...periodMonths,...periodMonths.map(m=>month(m)),...dates,...dates.map(d=>date(d)),...dates.map(d=>d.split('-').reverse().join('/'))].join(' ').toLocaleLowerCase('it-IT').includes(needle);
+    });
+    const last=r=>(r.periods||[]).map(p=>p.ends_on).sort().at(-1)||'';
+    return result.sort((a,b)=>(last(a).localeCompare(last(b))||(a.issued_on||'').localeCompare(b.issued_on||'')||a.id.localeCompare(b.id))*(sort==='asc'?1:-1));
+  }
+  function csv(rows){return '\ufeff'+rows.map(row=>row.map(value=>{let text=value==null?'':String(value);if(typeof value==='string'&&/^[=+\-@\t\r\n]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}).join(';')).join('\r\n');}
+  return {csv,filterBills,rateOrder,tariffChange,tariffMonths,monthsBetween,pickRate,escape,number,money,price,percent,month,date,cap,compare,metric,offsetMonth,utilityNames:{electricity:'Luce',gas:'Gas'}};
 });

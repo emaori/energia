@@ -11,7 +11,7 @@ from threading import RLock
 
 from energia.backup import BackupManager
 from energia.coordination import archive_access
-from energia.analytics import build_dashboard,invoice_view,pdf_url
+from energia.analytics import build_dashboard,invoice_view,pdf_url,month_keys
 from energia.importer import Importer,ImportError,Upload
 from energia.serialization import primitive
 
@@ -29,8 +29,9 @@ class Application:
         self.backups=BackupManager(self.importer.root)
         self.csrf_token=secrets.token_urlsafe(32)
 
-    def options(self,query):
+    def options(self,query,*,listing=False):
         allowed={'start','end','supply_id','utility','basis','allocation','include_inactive'}
+        if listing:allowed.update(('search','sort'))
         if set(query)-allowed or any(len(v)!=1 for v in query.values()):
             raise ApiError(400,'invalid_query','Parametri di ricerca non validi.')
         values={k:v[0] for k,v in query.items()}
@@ -48,6 +49,10 @@ class Application:
                             ('allocation',('none','days')),('include_inactive',('0','1'))):
             if key in values and values[key] not in choices:
                 raise ApiError(400,'invalid_query','Valore del filtro non supportato.')
+        if 'search' in values and len(values['search'])>200:
+            raise ApiError(400,'invalid_query','La ricerca supera 200 caratteri.')
+        if 'sort' in values and values['sort'] not in ('asc','desc'):
+            raise ApiError(400,'invalid_query','Ordinamento non supportato.')
         return values
 
     def dashboard(self,query):
@@ -63,7 +68,7 @@ class Application:
         return result
 
     def invoices(self,query):
-        options=self.options(query)
+        options=self.options(query,listing=True)
         with self.importer._read_archive() as archive:
             supplies={s.id:s.utility for s in archive.list_supplies()}
             rows=archive.list_invoices(include_inactive=options.get('include_inactive')=='1')
@@ -72,6 +77,19 @@ class Application:
             if options.get('start') or options.get('end'):
                 rows=[r for r in rows if any((not options.get('start') or p.ends_on.strftime('%Y-%m')>=options['start'])
                       and (not options.get('end') or p.starts_on.strftime('%Y-%m')<=options['end']) for p in r.periods)]
+            search=options.get('search','').strip().casefold()
+            if search:
+                names=('gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre')
+                def searchable(row):
+                    months={m for p in row.periods for m in month_keys(p.starts_on,p.ends_on)}
+                    dates=[row.issued_on,row.due_on,*(p.starts_on for p in row.periods),*(p.ends_on for p in row.periods)]
+                    values=[row.number,*months,*(names[int(m[5:])-1]+' '+m[:4] for m in months),
+                            *(d.isoformat() for d in dates),*(d.strftime('%d/%m/%Y') for d in dates),
+                            *(str(d.day)+' '+names[d.month-1]+' '+str(d.year) for d in dates)]
+                    return search in ' '.join(values).casefold()
+                rows=[r for r in rows if searchable(r)]
+            if 'sort' in options:
+                rows.sort(key=lambda r:(max(p.ends_on for p in r.periods),r.issued_on,r.id),reverse=options['sort']=='desc')
             return [invoice_view(r,supplies[r.supply_id]) for r in rows]
 
     def invoice(self,identifier):

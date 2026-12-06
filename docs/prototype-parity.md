@@ -11,9 +11,10 @@ Usa codice e fixture sintetiche; nessun dataset o screenshot privato viene copia
 | Offerta | Componenti visibili soltanto nel dettaglio della fattura | ZSY-101: tabella con stato e pagina PDF |
 | Consumi | Percentuale annua sui mesi omologhi assente dai riepiloghi | ZSY-102: ripristinato |
 | Spese | Assenti ripartizione Luce/Gas, composizione e indicatori della pagina Spese | ZSY-102: ripristinato |
-| Discrepanze | Mancavano mese, rilevanza, categoria, conteggi e dati del confronto | ZSY-103: da ripristinare |
-| Bollette | Ricerca per nome del mese e ordinamento assenti; meno informazioni e controlli, CSV scollegato dalla ricerca | ZSY-103: da ripristinare |
-| Dettaglio | Navigazione precedente/successiva assente | ZSY-103: da ripristinare |
+| Discrepanze | Mancavano mese, rilevanza, categoria, conteggi e dati del confronto | ZSY-103: ripristinato |
+| Bollette | Ricerca per nome del mese e ordinamento assenti; meno informazioni e controlli, CSV scollegato dalla ricerca | ZSY-103: ripristinato |
+| Esportazioni | Sintesi mensile e discrepanze filtrate senza CSV dedicato | ZSY-103: ripristinato |
+| Dettaglio | Navigazione precedente/successiva assente | ZSY-103: ripristinato |
 
 Le verifiche mantengono mesi mancanti, più fatture nello stesso mese, revisioni e più forniture.
 La selezione delle tariffe resta indipendente per utenza e fornitura.

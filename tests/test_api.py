@@ -116,6 +116,31 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(partial['breakdown']['unallocated_invoice_ids'])
         self.assertIsNone(partial['spending']['without_tv']['mean_cents'])
 
+    def test_bill_search_order_and_csv_use_the_same_visible_records(self):
+        import csv
+        from io import StringIO
+        rows=self.get('/api/invoices?utility=electricity&search=MARZO&sort=asc')['invoices']
+        self.assertEqual([r['id'] for r in rows],['luce-mar-r2'])
+        self.assertEqual([r['id'] for r in self.get('/api/invoices?utility=gas&search=aprile')['invoices']],['gas-mar-apr'])
+        ordered=self.get('/api/invoices?utility=electricity&sort=asc')['invoices']
+        self.assertEqual([r['id'] for r in ordered],['luce-jan','luce-mar-r2'])
+        status,_,content=self.request('/api/exports/invoices.csv?utility=electricity&search=marzo&sort=asc')
+        self.assertEqual(status,200)
+        records=list(csv.reader(StringIO(content.decode('utf-8-sig')),delimiter=';'))
+        self.assertEqual(len(records),2)
+        self.assertEqual(records[1][1],rows[0]['number'])
+        self.assertEqual(self.request('/api/invoices?sort=wrong')[0],400)
+        self.assertEqual(self.request('/api/invoices?search='+'x'*201)[0],400)
+        self.assertEqual(self.request('/api/dashboard?search=marzo')[0],400)
+
+    def test_discrepancies_expose_evidence_and_registered_pdf_page_links(self):
+        item=self.get('/api/discrepancies')['discrepancies'][0]
+        self.assertEqual(item['category'],'tariff_representation')
+        self.assertEqual(len(item['comparisons']),3)
+        self.assertTrue(item['display_rule'])
+        self.assertTrue(item['pdf_sources'])
+        self.assertTrue(all(source['pdf_url'].startswith('/api/invoices/') and '#page=' in source['pdf_url'] for source in item['pdf_sources']))
+
     def test_partial_month_filter_never_assigns_the_entire_bimonthly_bill(self):
         result=self.get('/api/dashboard?start=2030-03&end=2030-03')
         self.assertEqual(result['stats']['gas']['service_cents'],0)

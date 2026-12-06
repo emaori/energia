@@ -92,6 +92,35 @@ def run(screenshots=None):
                         assert mobile.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),(width,route)
                     if screenshots:mobile.screenshot(path=str(Path(screenshots)/f'mobile-{width}.png'),full_page=True)
                     mobile.close()
+                # Context exports follow the displayed summary and discrepancy filters.
+                page.goto(base+'/#discrepanze')
+                expect(page.locator('.discrepancy-card')).to_have_count(1)
+                expect(page.locator('.discrepancy-card .comparison-item')).to_have_count(3)
+                expect(page.locator('.discrepancy-sources a')).to_have_attribute('href','/api/invoices/gas-feb/pdf#page=2')
+                page.locator('[data-issue-filter=month]').select_option('2030-01')
+                expect(page.locator('.discrepancy-card')).to_have_count(0)
+                with page.expect_download() as downloaded:
+                    page.locator('#export-invoices').click()
+                assert len(Path(downloaded.value.path()).read_text(encoding='utf-8-sig').splitlines())==1
+                page.get_by_role('button',name='Azzera filtri',exact=True).click()
+                expect(page.locator('.discrepancy-card')).to_have_count(1)
+                page.goto(base+'/#luce/bollette')
+                expect(page.locator('.bill-list tbody tr')).to_have_count(2)
+                page.locator('#bill-sort').select_option('asc')
+                page.locator('.bill-list tbody tr').first.get_by_role('button').click()
+                expect(page.locator('#dialog-title')).to_have_text('V000000000001')
+                page.get_by_role('button',name='Successiva nell’elenco →',exact=True).click()
+                expect(page.locator('#dialog-title')).to_have_text('V000000000003')
+                page.get_by_role('button',name='Chiudi dettaglio').click()
+                page.locator('#bill-search').fill('gennaio')
+                expect(page.locator('.bill-list tbody tr')).to_have_count(1)
+                url=page.locator('#export-invoices').get_attribute('href')
+                csv=page.request.get(base+url if url.startswith('/') else url).body().decode('utf-8-sig')
+                assert 'V000000000001' in csv and 'V000000000003' not in csv
+                page.goto(base+'/#gas/bollette')
+                expect(page.locator('.bill-list tbody tr')).to_have_count(3)
+                page.goto(base+'/#luce/bollette')
+                expect(page.locator('#bill-search')).to_have_value('gennaio')
                 # Import a new synthetic month, correct a value, compare with the original PDF.
                 page.goto(base+'/#luce/spese')
                 expect(page.locator('.spending-composition')).to_be_visible()
@@ -107,6 +136,9 @@ def run(screenshots=None):
                 page.goto(base+'/#overview')
                 expect(page.locator('.share-card')).to_be_visible()
                 expect(page.locator('.utility-card-comparison')).to_have_count(2)
+                with page.expect_download() as monthly_download:
+                    page.locator('#export-invoices').click()
+                assert 'Totale completo centesimi' in Path(monthly_download.value.path()).read_text(encoding='utf-8-sig')
                 page.goto(base+'/#importa')
                 expect(page.locator('#bill-files')).to_be_visible()
                 record=demo_records()[0]
