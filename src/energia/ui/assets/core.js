@@ -9,10 +9,28 @@
   const month=(v,style='long')=>!v?'—':(style==='short'?months[Number(v.slice(5,7))-1].slice(0,3)+' '+v.slice(2,4):months[Number(v.slice(5,7))-1]+' '+v.slice(0,4));
   const date=v=>v?Number(v.slice(8,10))+' '+month(v.slice(0,7)):'—';
   const cap=v=>v?v[0].toUpperCase()+v.slice(1):'';
-  function compare(a,b){if(a==null||b==null)return {change:null,reason:'Dato non disponibile'};a=Number(a);b=Number(b);return {change:a===0?null:(b-a)/a*100,reason:a===0?'Base di confronto pari a zero':null};}
-  function metric(rate,kind){return kind==='index'?rate.index:kind==='fixed'?rate.fixed:rate.variable;}
+  function compare(a,b){if(a==null||b==null||!Number.isFinite(Number(a))||!Number.isFinite(Number(b)))return {change:null,absolute:null,reason:'Dato non disponibile'};a=Number(a);b=Number(b);return {change:a===0?null:(b-a)/a*100,absolute:b-a,reason:a===0?'Base di confronto pari a zero':null};}
+  function metric(rate,kind){return rate?.[({variable:'variable',energy:'energy',network:'network',index:'index',fixed:'fixed',energy_fixed:'energy_fixed'})[kind]||'variable']??null;}
   function offsetMonth(value,delta){const [y,m]=value.split('-').map(Number),n=y*12+m-1+delta;return Math.floor(n/12)+'-'+String((n%12+12)%12+1).padStart(2,'0');}
   function monthsBetween(from,to){const values=[];for(let m=from;m<=to;m=offsetMonth(m,1)){values.push(m);if(values.length>2400)break;}return values;}
   function pickRate(rows,key){rows=rows.filter(r=>metric(r,key)!=null);if(!rows.length)return null;const rank=Math.max(...rows.map(r=>r.quality_rank||1));const best=rows.filter(r=>(r.quality_rank||1)===rank);const values=new Set(best.map(r=>Number(metric(r,key))));return values.size===1?best.at(-1):null;}
-  return {monthsBetween,pickRate,escape,number,money,price,percent,month,date,cap,compare,metric,offsetMonth,utilityNames:{electricity:'Luce',gas:'Gas'}};
+  function rateOrder(a,b){return a.end.localeCompare(b.end)||(a.quality_rank||1)-(b.quality_rank||1)||a.issued_on.localeCompare(b.issued_on)||a.invoice_id.localeCompare(b.invoice_id);}
+  function tariffChange(rates,current,key,offset){
+    const reference=offsetMonth(current.month,offset),candidates=rates.filter(r=>r.month===reference),previous=pickRate(candidates,key);
+    const value=metric(current,key);
+    if(value==null)return {month:reference,change:null,absolute:null,reason:'Valore del mese non disponibile o non validato'};
+    if(!previous)return {month:reference,change:null,absolute:null,reason:!candidates.length?'Nessuna tariffa nel mese di riferimento':candidates.some(r=>metric(r,key)!=null)?'Più valori nel mese di riferimento':'Valore di riferimento non disponibile o non validato'};
+    return {month:reference,...compare(metric(previous,key),value)};
+  }
+  function tariffMonths(rates,from,to,key){
+    if(!rates.length)return [];
+    const months=rates.map(r=>r.month).sort(),start=from>months[0]?from:months[0],end=to<months.at(-1)?to:months.at(-1);
+    if(start>end)return [];
+    return monthsBetween(start,end).map(month=>{
+      const candidates=rates.filter(r=>r.month===month),primary=pickRate(candidates,key),secondaryKey=key==='fixed'?'energy_fixed':'energy',secondary=pickRate(candidates,secondaryKey);
+      return {month,primary:metric(primary,key),secondary:key==='index'?null:metric(secondary,secondaryKey),
+              note:!candidates.length?'Nessuna tariffa nel mese':!primary?'Valore mancante, non validato o più tariffe incompatibili':null};
+    });
+  }
+  return {rateOrder,tariffChange,tariffMonths,monthsBetween,pickRate,escape,number,money,price,percent,month,date,cap,compare,metric,offsetMonth,utilityNames:{electricity:'Luce',gas:'Gas'}};
 });

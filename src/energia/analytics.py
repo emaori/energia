@@ -133,6 +133,8 @@ def rates(invoice):
                 energy_fixed=D(components['energy_fixed'])/len(months)/100 if whole else None,
                 quality_rank=3 if energy_source in ('document','manual','synthetic') and network_source in ('document','manual','synthetic') else 1,
                 source_methods={'energy':energy_source,'network':network_source,'fixed':'reconstructed'},components=components,
+                offer_components=[t for t in invoice.tariffs if t.kind not in ('energy','network','variable_total')],
+                formula=invoice.attributes.get('formula_as_printed') or invoice.attributes.get('legacy_record',{}).get('tariff',{}).get('formula_as_printed'),
                 pdf_url=pdf_url(invoice.id),revision=invoice.revision)
 
 

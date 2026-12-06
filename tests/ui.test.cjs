@@ -19,3 +19,29 @@ test('tariff charts include missing months and prefer documented observations',(
   assert.equal(C.pickRate([{quality_rank:3,variable:'.1'},{quality_rank:3,variable:'.2'}],'variable'),null);
   assert.equal(C.pickRate([{quality_rank:3,index:null}], 'index'),null);
 });
+test('tariff trends respect the visible period while references use the full archive',()=>{
+  const rates=[{month:'2029-03',variable:'.08',energy:'.06',fixed:'10',energy_fixed:'5'},
+    {month:'2030-02',variable:'.10',energy:'.07',fixed:'12',energy_fixed:'6'},
+    {month:'2030-03',variable:'.12',energy:'.08',fixed:'15',energy_fixed:'7'}];
+  const visible=C.tariffMonths(rates,'2030-03','2030-03','variable');
+  assert.equal(visible.length,1);assert.equal(visible[0].primary,'.12');
+  assert.ok(Math.abs(C.tariffChange(rates,rates[2],'variable',-1).change-20)<1e-10);
+  assert.ok(Math.abs(C.tariffChange(rates,rates[2],'variable',-12).change-50)<1e-10);
+  assert.equal(C.tariffMonths(rates,'2030-03','2030-03','fixed')[0].secondary,'7');
+  assert.ok(Math.abs(C.tariffChange(rates,rates[2],'fixed',-1).change-25)<1e-10);
+});
+test('monthly references distinguish gaps, incompatible observations, invalid values and zero',()=>{
+  const current={month:'2030-03',variable:'.12',index:null};
+  assert.match(C.tariffChange([],current,'variable',-1).reason,/Nessuna tariffa/);
+  assert.match(C.tariffChange([{month:'2030-02',variable:'.1'},{month:'2030-02',variable:'.2'}],current,'variable',-1).reason,/Più valori/);
+  assert.equal(C.tariffChange([{month:'2030-02',variable:'0'}],current,'variable',-1).change,null);
+  assert.match(C.tariffChange([],current,'index',-1).reason,/non validato/);
+  assert.equal(C.compare('.12','.12').change,0);
+  assert.ok(Math.abs(C.compare('.10','.125').absolute-.025)<1e-10);
+});
+test('tariff history preserves missing months inside a selected interval',()=>{
+  const rows=C.tariffMonths([{month:'2030-01',variable:'.1'},{month:'2030-03',variable:'.2'}],'2030-01','2030-03','variable');
+  assert.deepEqual(rows.map(r=>r.month),['2030-01','2030-02','2030-03']);
+  assert.equal(rows[1].primary,null);assert.match(rows[1].note,/Nessuna tariffa/);
+  assert.deepEqual(C.tariffMonths([{month:'2030-03',variable:'.2'}],'2030-01','2030-01','variable'),[]);
+});

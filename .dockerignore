@@ -7,6 +7,7 @@
 !src/energia/ui/index.html
 !src/energia/ui/assets/app.js
 !src/energia/ui/assets/core.js
+!src/energia/ui/assets/tariffs.js
 !src/energia/ui/assets/charts.js
 !src/energia/ui/assets/imports.js
 !src/energia/ui/assets/history.js

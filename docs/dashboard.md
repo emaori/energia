@@ -5,7 +5,7 @@ Navigazione Luce/Gas, sintesi combinata, discrepanze, grafici, totali annui, det
 usano l’archivio configurato con `--data-dir`. I file del prototipo personale restano separati.
 
 Il filtro generale modifica riepiloghi e bollette. Il confronto tariffario conserva una selezione
-indipendente per Luce e Gas e usa tutto lo storico della fornitura, anche quando il periodo generale cambia.
+indipendente per Luce e Gas e usa tutto lo storico della fornitura, anche quando il periodo generale cambia. Grafico e tabella seguono invece il periodo generale.
 Se ci sono più fatture nello stesso mese, i selettori riportano anche il numero di fattura.
 Anni, mesi e ultima tariffa disponibile provengono dai dati, senza limiti sui dodici mesi iniziali.
 
@@ -39,3 +39,16 @@ In ambienti musl/Alpine usare un ambiente browser compatibile separato; il test 
 anche nell’immagine Ubuntu ufficiale di Playwright. I browser non sono dipendenze del servizio.
 
 La vista Storico e il controllo della ripartizione per giorni sono descritti in [copertura e annullamento](history.md).
+
+## Confronti tariffari
+
+Dalla sintesi o dalla panoramica di Luce/Gas si può aprire **Confronta tariffe e variazioni**.
+Nella scheda Tariffe, scegliere fattura iniziale/finale e **Confronta**: percentuale, prezzi,
+differenza assoluta e fonti restano separati dal filtro generale. Un intervallo invertito è rifiutato
+senza perdere l’ultimo confronto valido. Le scelte sono distinte anche per fornitura.
+
+Il clic su un mese del grafico aggiorna **Variazioni del mese**: valori, percentuali sul mese precedente
+e sullo stesso mese dell’anno precedente. I riferimenti sono cercati nell’intero archivio,
+anche se non compresi nel grafico. Mesi mancanti, base zero, indici non validati e osservazioni
+incompatibili hanno spiegazioni esplicite; più fatture nel mese richiedono una scelta della fonte.
+Le componenti dell’offerta mantengono precisione stampata, stato di validazione e pagina del PDF.

@@ -18,6 +18,7 @@ test:
 	PYTHONPATH=src $(PYTHON) -m unittest discover -s tests -v
 
 check: test
+	$(NODE) --check src/energia/ui/assets/tariffs.js
 	$(NODE) --check src/energia/ui/assets/app.js
 	$(NODE) --check src/energia/ui/assets/backups.js
 	$(NODE) --check src/energia/ui/assets/history.js

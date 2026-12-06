@@ -88,6 +88,17 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(result['stats']['gas']['invoice_count'],0)
         self.assertTrue(all(r['utility']=='electricity' for r in result['tariffs']))
 
+    def test_tariff_offer_components_keep_source_and_latest_reference_outside_filter(self):
+        data=self.get('/api/dashboard?utility=electricity&start=2030-01&end=2030-01')
+        latest=data['latest']['electricity']
+        self.assertEqual(latest['month'],'2030-03')
+        self.assertTrue(latest['offer_components'])
+        self.assertTrue(all(c['source']['document_id'] and c['source']['page'] for c in latest['offer_components']))
+        rows=self.get('/api/tariffs?utility=gas')['tariffs']
+        feb=next(r for r in rows if r['month']=='2030-02')
+        self.assertIsNone(feb['index'])
+        self.assertTrue(any(c['kind']=='index' and not c['is_validated'] for c in feb['offer_components']))
+
     def test_partial_month_filter_never_assigns_the_entire_bimonthly_bill(self):
         result=self.get('/api/dashboard?start=2030-03&end=2030-03')
         self.assertEqual(result['stats']['gas']['service_cents'],0)
