@@ -1,5 +1,10 @@
 # Energia
 
+[![Docker build](https://github.com/emaori/energia/actions/workflows/publish.yml/badge.svg)](https://github.com/emaori/energia/actions/workflows/publish.yml)
+[![Latest release](https://img.shields.io/github/v/release/emaori/energia?sort=semver)](https://github.com/emaori/energia/releases)
+[![License: MIT](https://img.shields.io/github/license/emaori/energia)](LICENSE)
+[![ghcr.io](https://img.shields.io/badge/ghcr.io-energia-blue?logo=docker)](https://github.com/users/emaori/packages/container/package/energia)
+
 Un archivio personale per capire le bollette di luce e gas: consumi, tariffe, spese,
 PDF originali e discrepanze. Self-hosted, con SQLite e licenza [MIT](LICENSE).
 Versione **0.1.0** · [Novità](CHANGELOG.md).
