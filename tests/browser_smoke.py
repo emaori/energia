@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 from pathlib import Path
 import shutil
 import tempfile
@@ -57,6 +58,13 @@ def run(screenshots=None):
                 expect(page.locator('#tariff-month-detail')).to_contain_text('Variazioni di gennaio 2030')
                 page.locator('#period-filter').select_option('all')
                 expect(page.locator('#tariff-chart .chart-point')).to_have_count(3)
+                page.locator('#tariff-chart .chart-point').last.hover()
+                tooltip=page.locator('#tariff-chart .chart-tooltip')
+                expect(tooltip).to_be_visible()
+                expect(tooltip.locator('.tooltip-comparison')).to_have_count(4)
+                expect(tooltip).to_contain_text('vs mese precedente')
+                expect(tooltip).to_contain_text('vs stesso mese anno prima')
+                expect(tooltip).to_contain_text('Nessuna tariffa nel mese di riferimento')
                 page.locator('#tariff-chart .chart-point').nth(1).click()
                 expect(page.locator('#tariff-month-detail')).to_contain_text('Nessuna fattura tariffaria')
                 page.locator('#tariff-chart .chart-point').nth(2).click()
@@ -83,12 +91,58 @@ def run(screenshots=None):
                 if screenshots:
                     Path(screenshots).mkdir(parents=True,exist_ok=True)
                     page.screenshot(path=str(Path(screenshots)/'desktop-tariffs.png'),full_page=True)
+                # Synthetic observations exercise nonzero tooltip changes, including references outside the chart.
+                chart_page=browser.new_page(viewport={'width':1440,'height':1000})
+                chart_page.on('pageerror',lambda error:errors.append(str(error)))
+                def tariff_observations(route):
+                    response=route.fetch();payload=response.json()
+                    sample=next(r for r in payload['tariffs'] if r['utility']=='electricity')
+                    observations=[]
+                    for month,variable,energy,fixed,energy_fixed,index in (
+                            ('2029-03','.08','.04','10','5','.04'),
+                            ('2030-02','.10','.05','12','6','.05'),
+                            ('2030-03','.12','.06','15','9','.08')):
+                        observations.append({**sample,'month':month,'start':month+'-01','end':month+('-28' if month.endswith('02') else '-31'),
+                            'issued_on':month+'-28','invoice_id':'synthetic-'+month,'number':'SYNTH-'+month,
+                            'variable':variable,'energy':energy,'fixed':fixed,'energy_fixed':energy_fixed,'index':index})
+                    payload['tariffs']=observations;payload['latest']['electricity']=observations[-1]
+                    route.fulfill(response=response,json=payload)
+                chart_page.route('**/api/dashboard?*',tariff_observations)
+                chart_page.goto(base+'/#luce/tariffe')
+                chart_page.locator('#period-filter').select_option('custom')
+                chart_page.locator('#range-from').fill('2030-03');chart_page.locator('#range-to').fill('2030-03')
+                chart_page.locator('#apply-range').click()
+                point=chart_page.locator('#tariff-chart .chart-point')
+                expect(point).to_have_count(1);point.hover()
+                tip=chart_page.locator('#tariff-chart .chart-tooltip')
+                expect(tip.locator('.tooltip-series').first.locator('.tooltip-comparison b')).to_have_text(['+20%','+50%'])
+                expect(tip.locator('.tooltip-series').nth(1).locator('.tooltip-comparison b')).to_have_text(['+20%','+50%'])
+                expect(tip).to_contain_text('Febbraio 2030');expect(tip).to_contain_text('Marzo 2029')
+                point.focus();expect(tip).to_be_visible();expect(point).to_have_attribute('aria-label',re.compile(r'vs mese precedente.*\+20%'))
+                chart_page.locator('#tariff-metric').select_option('fixed')
+                chart_page.locator('#tariff-chart .chart-point').focus()
+                expect(tip.locator('.tooltip-series').first.locator('.tooltip-comparison b')).to_have_text(['+25%','+50%'])
+                expect(tip.locator('.tooltip-series').nth(1).locator('.tooltip-comparison b')).to_have_text(['+50%','+80%'])
+                chart_page.locator('#tariff-metric').select_option('index')
+                chart_page.locator('#tariff-chart .chart-point').focus()
+                expect(tip.locator('.tooltip-series')).to_have_count(1)
+                expect(tip.locator('.tooltip-comparison b')).to_have_text(['+60%','+100%'])
+                if screenshots:chart_page.screenshot(path=str(Path(screenshots)/'desktop-tariff-tooltip.png'),full_page=True)
+                chart_page.close()
                 for width in (320,390):
                     mobile=browser.new_page(viewport={'width':width,'height':844},is_mobile=True,has_touch=True)
                     mobile.on('pageerror',lambda error:errors.append(str(error)))
                     for route in ('overview','luce/tariffe','gas/bollette','discrepanze','importa','storico'):
                         mobile.goto(base+'/#'+route)
                         expect(mobile.locator('#page-content')).to_have_attribute('aria-busy','false')
+                        if route=='luce/tariffe':
+                            point=mobile.locator('#tariff-chart .chart-point').last
+                            point.focus()
+                            expect(mobile.locator('#tariff-chart .chart-tooltip')).to_be_visible()
+                            expect(mobile.locator('#tariff-chart .tooltip-comparison')).to_have_count(4)
+                            assert mobile.locator('#tariff-chart .chart-tooltip').evaluate('(node)=>node.getBoundingClientRect().right<=window.innerWidth')
+                            point.tap()
+                            expect(mobile.locator('#tariff-month-detail')).to_contain_text('Variazioni di marzo 2030')
                         assert mobile.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),(width,route)
                     if screenshots:mobile.screenshot(path=str(Path(screenshots)/f'mobile-{width}.png'),full_page=True)
                     mobile.close()

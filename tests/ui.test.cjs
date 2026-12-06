@@ -60,3 +60,30 @@ test('context CSV keeps missing values distinct and protects spreadsheet formula
   assert.ok(value.includes('"\'=synthetic-formula";"";"0"'));
   assert.ok(value.includes('"semi;colon";"quote""";"-10"'));
 });
+
+test('tariff tooltip changes match each plotted series and find references outside the visible range',()=>{
+  const rates=[{month:'2029-03',variable:'.08',energy:'.04',fixed:'10',energy_fixed:'5'},
+    {month:'2030-02',variable:'.10',energy:'.05',fixed:'12',energy_fixed:'6'},
+    {month:'2030-03',variable:'.12',energy:'.06',fixed:'15',energy_fixed:'9'}];
+  const row=C.tariffMonths(rates,'2030-03','2030-03','variable')[0];
+  assert.ok(Math.abs(row.changes.primary.previousMonth.percentChange-20)<1e-10);
+  assert.ok(Math.abs(row.changes.primary.previousYear.percentChange-50)<1e-10);
+  assert.ok(Math.abs(row.changes.secondary.previousMonth.percentChange-20)<1e-10);
+  const fixed=C.tariffMonths(rates,'2030-03','2030-03','fixed')[0];
+  assert.ok(Math.abs(fixed.changes.primary.previousMonth.percentChange-25)<1e-10);
+  assert.ok(Math.abs(fixed.changes.secondary.previousMonth.percentChange-50)<1e-10);
+  const index=C.tariffMonths(rates,'2030-03','2030-03','index')[0];
+  assert.equal(index.changes.primary.previousMonth.percentChange,null);
+  assert.match(index.changes.primary.previousMonth.reason,/non validato/);
+  assert.equal(index.changes.secondary,undefined);
+});
+test('tariff tooltip never turns missing, ambiguous or zero baselines into percentages',()=>{
+  const rates=[{month:'2029-03',variable:'0'},{month:'2030-02',variable:'.1'},{month:'2030-02',variable:'.2'},
+    {month:'2030-03',variable:'.12'},{month:'2030-05',variable:'.15'}];
+  const rows=C.tariffMonths(rates,'2030-03','2030-05','variable');
+  assert.equal(rows[0].changes.primary.previousMonth.percentChange,null);
+  assert.match(rows[0].changes.primary.previousMonth.reason,/Più valori/);
+  assert.match(rows[0].changes.primary.previousYear.reason,/zero/);
+  assert.match(rows[1].changes.primary.previousMonth.reason,/Nessuna tariffa nel mese/);
+  assert.match(rows[2].changes.primary.previousMonth.reason,/riferimento/);
+});

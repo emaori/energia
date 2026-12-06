@@ -48,6 +48,10 @@ Nella scheda Tariffe, scegliere fattura iniziale/finale e **Confronta**: percent
 differenza assoluta e fonti restano separati dal filtro generale. Un intervallo invertito è rifiutato
 senza perdere l’ultimo confronto valido. Le scelte sono distinte anche per fornitura.
 
+Passando su un mese o raggiungendolo con la tastiera, il tooltip mostra per ogni serie il prezzo e le
+percentuali sul mese precedente e sullo stesso mese dell’anno prima, con mese di riferimento e motivo
+dei confronti non disponibili. Su mobile il tocco apre il dettaglio con gli stessi confronti.
+
 Il clic su un mese del grafico aggiorna **Variazioni del mese**: valori, percentuali sul mese precedente
 e sullo stesso mese dell’anno precedente. I riferimenti sono cercati nell’intero archivio,
 anche se non compresi nel grafico. Mesi mancanti, base zero, indici non validati e osservazioni

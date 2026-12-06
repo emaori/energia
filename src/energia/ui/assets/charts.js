@@ -91,9 +91,9 @@
       if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();const next=Math.max(0,Math.min(n-1,index+(event.key==='ArrowRight'?1:-1)));host.querySelector(`[data-index="${next}"]`).focus();}
     };
   }
-  function mount(id,config){const host=document.getElementById(id);if(!host)return;active.set(id,{host,config});renderChart(host,config);}
+  function mount(id,config){const host=document.getElementById(id);if(!host)return;active.set(id,{host,config,width:Math.max(230,Math.round(host.getBoundingClientRect().width))});renderChart(host,config);}
   let frame=0;
-  const observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{for(const [id,entry]of active){if(!entry.host.isConnected)active.delete(id);else renderChart(entry.host,entry.config);}});});
+  const observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{for(const [id,entry]of active){if(!entry.host.isConnected)active.delete(id);else{const width=Math.max(230,Math.round(entry.host.getBoundingClientRect().width));if(width!==entry.width){entry.width=width;renderChart(entry.host,entry.config);}}}});});
   function observe(){for(const entry of active.values())observer.observe(entry.host);}
   function clear(){observer.disconnect();for(const {host} of active.values())focusListeners.get(host)?.abort();active.clear();}
   window.EnergiaCharts={mount,observe,clear,formatMoney};

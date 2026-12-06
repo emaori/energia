@@ -34,7 +34,7 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | API HTTP | Archivio vuoto, filtri, revisioni, riepiloghi, CSV e errori JSON verificati con richieste reali |
 | Download PDF | Identificativi registrati, hash, HEAD, percorsi arbitrari e symlink verificati |
 | Scritture HTTP | Token, origine e limiti upload; anteprima e conferma separate |
-| Parità tariffe | Confronto in evidenza con differenza assoluta, intervalli invalidi, trend mensile/annuo, filtri locali, più fatture e componenti offerta |
+| Parità tariffe | Tooltip per serie con percentuali mensili/annue e motivi dei valori mancanti, mouse/tastiera/tocco; confronto in evidenza con differenza assoluta, intervalli invalidi, trend mensile/annuo, filtri locali, più fatture e componenti offerta |
 | Sintesi consumi/spese | Mesi omologhi per fornitura, basi zero/ricostruite, composizione esatta, TV e periodi non allocabili |
 | Consultazione bollette | Ricerca italiana/multiperiodo/date, ordinamento e CSV identici alla lista; navigazione e filtri distinti per utenza |
 | Discrepanze e CSV | Evidenze native/legacy, scostamenti esatti, fonti registrate con pagine valide, filtri/reset e export contestuali con dati mancanti distinti da zero |

@@ -28,7 +28,13 @@
     if(start>end)return [];
     return monthsBetween(start,end).map(month=>{
       const candidates=rates.filter(r=>r.month===month),primary=pickRate(candidates,key),secondaryKey=key==='fixed'?'energy_fixed':'energy',secondary=pickRate(candidates,secondaryKey);
+      const changesFor=(rate,field)=>Object.fromEntries([['previousMonth',-1],['previousYear',-12]].map(([name,offset])=>{
+        const change=rate?tariffChange(rates,rate,field,offset):{month:offsetMonth(month,offset),change:null,
+          reason:!candidates.length?'Nessuna tariffa nel mese':candidates.some(r=>metric(r,field)!=null)?'Più valori nel mese':'Valore del mese non disponibile o non validato'};
+        return [name,{month:change.month,percentChange:change.change,reason:change.reason}];
+      }));
       return {month,primary:metric(primary,key),secondary:key==='index'?null:metric(secondary,secondaryKey),
+              changes:{primary:changesFor(primary,key),...(key==='index'?{}:{secondary:changesFor(secondary,secondaryKey)})},
               note:!candidates.length?'Nessuna tariffa nel mese':!primary?'Valore mancante, non validato o più tariffe incompatibili':null};
     });
   }
