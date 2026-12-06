@@ -2,6 +2,7 @@
 
 Un archivio personale per capire le bollette di luce e gas: consumi, tariffe, spese,
 PDF originali e discrepanze. Self-hosted, con SQLite e licenza [MIT](LICENSE).
+Versione **0.1.0** · [Novità](CHANGELOG.md).
 I dati restano nella propria installazione. L’estrazione è locale, senza AI o servizi esterni.
 
 ## Installazione con Docker

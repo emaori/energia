@@ -5,7 +5,7 @@ COPY src ./src
 RUN python -m pip wheel --no-cache-dir --wheel-dir /wheels .
 
 FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
-ARG VERSION=0.1.0-rc.1
+ARG VERSION=0.1.0
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="Energia" \
       org.opencontainers.image.description="Archivio personale di bollette luce e gas" \

@@ -5,10 +5,11 @@ e pubblica soltanto se tutti i controlli passano. Produce un indice per `linux/a
 Versione, revisione Git, sorgente e licenza MIT sono registrate nelle etichette OCI.
 Ogni piattaforma viene scaricata ed eseguita dopo la pubblicazione, verificando UI, utente e volume vuoto.
 
-La prerelease di verifica è `v0.1.0-rc.1`, immagine `ghcr.io/emaori/energia:0.1.0-rc.1`
-(versione Python normalizzata `0.1.0rc1`). Le prerelease non aggiornano `latest`.
+La versione stabile è `v0.1.0`, immagine `ghcr.io/emaori/energia:0.1.0`.
+Il tag `latest` segue i rilasci stabili; Compose usa una versione esplicita.
 Sono disponibili anche tag `sha-<revisione-completa>`; per fissare un’installazione si può usare il digest dell’indice.
-Questa prerelease non costituisce il rilascio stabile v0.1.0 della milestone successiva.
+La pubblicazione è stata verificata prima con `v0.1.0-rc.1` (versione Python `0.1.0rc1`);
+le prerelease non aggiornano `latest`.
 
 ## Visibilità del primo pacchetto
 
@@ -21,7 +22,7 @@ Il workflow usa soltanto `GITHUB_TOKEN` con `packages: write`; non servono crede
 Verifica anonima, senza leggere credenziali Docker o GitHub:
 
 ```sh
-python scripts/check_registry.py --tag 0.1.0-rc.1 --revision REVISIONE_COMPLETA
+python scripts/check_registry.py --tag 0.1.0 --revision REVISIONE_COMPLETA
 ```
 
 Il controllo verifica manifest di entrambe le architetture, configurazioni, etichette e accesso ai layer
@@ -33,8 +34,8 @@ Scaricare `compose.yaml` e avviare `docker compose up -d`: non serve compilare i
 Per usare un tag o digest diverso:
 
 ```sh
-ENERGIA_IMAGE=ghcr.io/emaori/energia:0.1.0-rc.1 docker compose pull
-ENERGIA_IMAGE=ghcr.io/emaori/energia:0.1.0-rc.1 docker compose up -d
+ENERGIA_IMAGE=ghcr.io/emaori/energia:0.1.0 docker compose pull
+ENERGIA_IMAGE=ghcr.io/emaori/energia:0.1.0 docker compose up -d
 ```
 
 Creare un backup prima di aggiornare. Il volume rimane separato dall’immagine.

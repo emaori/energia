@@ -43,3 +43,9 @@ Nessun documento o valore della fornitura reale viene usato come fixture pubblic
 
 Le verifiche successive al tag riguardano gli artefatti realmente pubblicati, oltre alla build candidata.
 Il workflow di pubblicazione riesegue la CI prima di produrre le immagini.
+
+## v0.1.0
+
+La versione dell’applicazione, il tag dell’immagine e il riferimento Compose sono allineati a `0.1.0`.
+La release distribuisce Compose, README, licenza e relative impronte SHA-256; nessun archivio o dato demo.
+L’avvio finale usa soltanto il Compose rilasciato, in una cartella vuota e su un nuovo volume.
