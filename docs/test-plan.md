@@ -43,6 +43,9 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | Annullamento | Ripristino versione precedente, dipendenze, modifiche successive, snapshot assente e rollback verificati |
 | Storico browser | Annullamento confermato, stato aggiornato e PDF ancora disponibile |
 | Docker | Utente non privilegiato, salute, volume persistente dopo riavvio e ricreazione; UI e importazione con dati sintetici |
+| Backup/ripristino | Snapshot con WAL attivo, versioni e PDF, restore su directory vuota, anteprima obsoleta, errori e recupero dopo interruzione |
+| Backup ostile | ZIP corrotti, link, traversal, file extra, impronte e schema alterati rifiutati |
+| Backup browser/API | Download protetto, caricamento, anteprima e conferma con copia precedente |
 | Package Python | Wheel e sorgenti senza dati privati; UI inclusa e avviabile dopo installazione |
 
 I test HTTP usano una porta temporanea assegnata dal sistema.

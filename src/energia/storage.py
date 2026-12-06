@@ -36,25 +36,39 @@ def json_text(value) -> str:
 
 class Archive:
     def __init__(self, path: str | Path = ":memory:", *, read_only: bool = False):
-        if read_only and str(path)==":memory:":
+        from energia.coordination import archive_access
+        if read_only and str(path) == ":memory:":
             raise ValueError("Read-only archives require an existing file")
-        if not read_only and str(path) != ":memory:":
-            path = Path(path)
-            path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
-            try:
-                with path.open("xb"):
-                    path.chmod(0o600)
-            except FileExistsError:
-                pass
-        target = Path(path).resolve().as_uri()+"?mode=ro" if read_only else str(path)
-        self.connection = sqlite3.connect(target, uri=read_only, isolation_level=None, timeout=5)
-        self.connection.row_factory = sqlite3.Row
+        self.connection = None
+        self._access = None
         self._savepoint = 0
         try:
+            if str(path) != ":memory:":
+                path = Path(path).expanduser().absolute()
+                if not read_only:
+                    path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+                access = archive_access(path.parent, exclusive=not read_only)
+                access.__enter__()
+                self._access = access
+                if path.is_symlink():
+                    raise ValueError("Database path must not be a symlink")
+                if not read_only:
+                    try:
+                        with path.open("xb"):
+                            path.chmod(0o600)
+                    except FileExistsError:
+                        pass
+            target = Path(path).resolve().as_uri() + "?mode=ro" if read_only else str(path)
+            self.connection = sqlite3.connect(target, uri=read_only, isolation_level=None, timeout=5)
+            self.connection.row_factory = sqlite3.Row
             self.connection.execute("PRAGMA foreign_keys = ON")
+            self.connection.execute("PRAGMA trusted_schema = OFF")
             if read_only:
                 verify_readonly(self.connection)
             else:
+                if str(path) != ":memory:":
+                    from energia.backup import before_migration
+                    before_migration(self.connection, path)
                 migrate(self.connection)
         except BaseException:
             self.close()
@@ -67,7 +81,12 @@ class Archive:
         self.close()
 
     def close(self):
-        self.connection.close()
+        if self.connection is not None:
+            self.connection.close()
+            self.connection = None
+        if self._access is not None:
+            access, self._access = self._access, None
+            access.__exit__(None, None, None)
 
     @contextmanager
     def transaction(self, *, write: bool = True):

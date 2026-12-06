@@ -21,6 +21,7 @@ La UI è inclusa anche nel package Python; i file personali non sono risorse del
 - `make dev DEV_PORT=8098`: porta alternativa.
 - `make db-init DB_PATH=data/energia.sqlite`: inizializza o aggiorna lo schema SQLite.
 - `make demo DEMO_DIR=data/demo`: genera un archivio sintetico separato in una directory nuova o vuota.
+- `energia-backup`: crea, verifica e ripristina ZIP completi; vedere [backup](backups.md).
 - `make test`: test con `unittest`, pypdf per i PDF e Git per le esclusioni.
 - `make check`: test e controllo sintassi JavaScript con Node.js.
 
@@ -49,3 +50,5 @@ e Done dopo i controlli; la PR è facoltativa. Mantenere l’identità Git e l�
 
 La migrazione dei JSON esistenti è descritta in [migrazione privata](legacy-migration.md).
 I test usano soltanto sorgenti sintetiche, generate in directory temporanee.
+
+Verifica Docker isolata: `python scripts/container_smoke.py`. Crea e rimuove soltanto un proprio progetto Compose e volume sintetico.

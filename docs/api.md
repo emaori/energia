@@ -16,6 +16,10 @@ non viene aggiornato fino alla prima scrittura confermata.
 | `GET /api/tariffs` | Serie e componenti tariffarie |
 | `GET /api/discrepancies` | Discrepanze con riferimenti alla fattura |
 | `GET /api/exports/invoices.csv` | Esportazione delle fatture filtrate, importi in centesimi |
+| `POST /api/backups/download` | ZIP completo in streaming, body JSON `{}` |
+| `POST /api/backups/restore-preview` | ZIP binario (`application/zip`), anteprima senza sostituire i dati |
+| `POST /api/backups/restore` | JSON `token` e `confirm: true` |
+| `POST /api/backups/discard` | JSON `token`, elimina l’anteprima |
 | `GET /api/imports` | Cronologia, stato di annullamento e disponibilità della verifica |
 | `POST /api/imports/{batch_id}/undo-preview` | Anteprima protetta dell’annullamento |
 | `POST /api/imports/{batch_id}/undo` | Conferma con token dell’anteprima |
@@ -52,3 +56,5 @@ Le risposte non sono memorizzabili in cache. Il CSV protegge i campi testuali in
 Gli errori JSON hanno forma `{"error":{"code":"...","message":"..."}}`.
 Codici HTTP principali: 400 input errato, 403 origine non autorizzata, 404 risorsa assente,
 409 anteprima superata o decisione necessaria, 413 upload troppo grande, 415 tipo non supportato.
+
+Backup e ripristino richiedono il token HTTP anche per il download. I limiti dei backup e il recupero sono descritti in [backup](backups.md).

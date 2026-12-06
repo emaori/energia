@@ -40,6 +40,30 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(status,200,body)
         return json.loads(body)
 
+    def test_backup_download_and_validated_confirmed_restore(self):
+        from energia.backup import verified_backup
+        status,_,_=self.request('/api/backups/download','POST',b'{}',{'Content-Type':'application/json'})
+        self.assertEqual(status,403)
+        headers={'X-Energia-Token':self.token,'Content-Type':'application/json'}
+        status,meta,content=self.request('/api/backups/download','POST',b'{}',headers)
+        self.assertEqual((status,meta['Content-Type']),(200,'application/zip'))
+        output=Path(self.temp.name)/'download.zip';output.write_bytes(content)
+        with verified_backup(output) as (_,report):self.assertEqual(report['invoice_count'],6)
+        with Archive(self.root/'energia.sqlite') as archive:archive.set_invoice_status('gas-jan','voided')
+        status,_,body=self.request('/api/backups/restore-preview','POST',content,{'X-Energia-Token':self.token,'Content-Type':'application/zip'})
+        self.assertEqual(status,201,body)
+        plan=json.loads(body)
+        self.assertEqual(self.get('/api/invoices/gas-jan')['status'],'voided')
+        status,_,_=self.request('/api/backups/restore','POST',json.dumps({'token':plan['token']}).encode(),headers)
+        self.assertEqual(status,400)
+        status,_,body=self.request('/api/backups/restore','POST',json.dumps({'token':plan['token'],'confirm':True}).encode(),headers)
+        self.assertEqual(status,201,body)
+        self.assertTrue((self.root/'backups'/json.loads(body)['previous_backup']).is_file())
+        self.assertEqual(self.get('/api/invoices/gas-jan')['status'],'active')
+        self.assertEqual(self.request('/api/invoices/gas-jan/pdf')[0],200)
+        status,_,_=self.request('/api/backups/restore-preview','POST',b'broken',{'X-Energia-Token':self.token,'Content-Type':'application/zip'})
+        self.assertEqual(status,400)
+
     def test_dashboard_uses_active_invoices_exact_decimal_prices_and_documented_gaps(self):
         result=self.get('/api/dashboard')
         self.assertEqual(len(result['invoices']),5)

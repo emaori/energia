@@ -455,74 +455,76 @@ class Importer:
             return {'batch_id':None,'inserted':0,'skipped':len(plan.items),'annual_summaries':[]}
         self._check_root()
         self.root.mkdir(parents=True,mode=0o700,exist_ok=True)
-        created=[]
-        batch_id='import:'+secrets.token_hex(16)
-        try:
-            with Archive(self.root/'energia.sqlite') as archive:
-                with archive.transaction():
-                    # Repeat after obtaining SQLite's writer lock, before writing PDFs.
-                    if _fingerprint(archive)!=plan.fingerprint:
-                        raise ImportError('stale_preview','Archive changed; create a new preview')
-                    details={'files':[{'name':i.name,'sha256':i.sha256} for i in items],
-                             'supply_mapping':plan.supply_mapping,'accepted_warnings':accept_warnings,
-                             'replacements':replacements,'keep_both':sorted(keep_both)}
-                    archive.connection.execute('INSERT INTO import_batches(id,details_json) VALUES(?,?)',(batch_id,json_text(details)))
-                    supplies={s.id:s for s in archive.list_supplies()}
-                    contracts={c.id:c for c in archive.list_contracts()}
-                    existing=archive.list_invoices(include_inactive=True)
-                    inserted=[]
-                    restored_statuses={}
-                    for item in items:
-                        batch=item.result.batch
-                        self._write_pdf(batch.document.path,item.content,batch.document.sha256,created)
-                        archive.add_document(batch.document)
-                        for supply in batch.supplies:
-                            if supply.id not in supplies:
-                                archive.add_supply(supply);supplies[supply.id]=supply
-                        contract_ids={}
-                        for contract in batch.contracts:
-                            matches=[c for c in contracts.values() if (c.supply_id,c.supplier,c.offer_code,c.starts_on)==
-                                     (contract.supply_id,contract.supplier,contract.offer_code,contract.starts_on)]
-                            if matches:
-                                contract_ids[contract.id]=matches[0].id
-                            else:
-                                archive.add_contract(contract);contracts[contract.id]=contract;contract_ids[contract.id]=contract.id
-                        for action in item.actions:
-                            if action.status=='duplicate_identity':continue
-                            row=next(r for r in batch.invoices if r.id==action.invoice_id)
-                            previous=replacements.get(row.id)
-                            if previous:
-                                old=next((r for r in existing if r.id==previous),None)
-                                if old is None or old.status!='active' or (old.supply_id,old.supplier)!=(row.supply_id,row.supplier):
-                                    raise ImportError('invalid_replacement','Replacement target is no longer compatible')
-                                restored_statuses[old.id]=old.status
-                                archive.set_invoice_status(old.id,'superseded')
-                                existing=[replace(r,status='superseded') if r.id==old.id else r for r in existing]
-                            versions=[r.revision for r in existing if (r.supply_id,r.supplier,r.number)==(row.supply_id,row.supplier,row.number)]
-                            row=replace(row,revision=max(versions,default=0)+1,status='active',supersedes_id=previous,
-                                        kind='correction' if previous else row.kind,contract_id=contract_ids.get(row.contract_id))
-                            archive.add_invoice(row)
-                            archive.connection.execute('INSERT INTO imported_invoices VALUES(?,?,?)',(batch_id,row.id,previous))
-                            inserted.append(row.id);existing.append(row)
-                    results=validate_archive(existing,{s.id:s.utility for s in supplies.values()})
-                    # A newly supplied old month can unlock an annual-summary discrepancy.
-                    for result in results:
-                        if 'legacy_record' not in result.invoice.attributes:
-                            archive.update_validation(result.invoice)
-                    new_warnings=[f for r in results for f in r.findings if f.severity in ('warning','error')]
-                    known={(r.id,d.code) for r in existing for d in r.discrepancies if d.severity in ('warning','error')}
-                    if not accept_warnings and any((r.invoice.id,'validation:'+f.code) not in known for r in results for f in r.findings if f.severity in ('warning','error')):
-                        raise ImportError('review_required','Combined archive introduces warnings; preview and acknowledge them')
-                    from energia.history import store_undo_snapshot
-                    store_undo_snapshot(archive,batch_id,inserted,restored_statuses)
-                    summaries=self._summaries(archive.list_invoices(),supplies)
-            del self._plans[token]
-            return {'batch_id':batch_id,'inserted':len(inserted),'skipped':len(plan.items)-len(items),
-                    'invoice_ids':inserted,'annual_summaries':summaries,'warnings':len(new_warnings)}
-        except BaseException:
-            for path in reversed(created):
-                path.unlink(missing_ok=True)
-            raise
+        from energia.coordination import archive_access
+        with archive_access(self.root,exclusive=True):
+            created=[]
+            batch_id='import:'+secrets.token_hex(16)
+            try:
+                with Archive(self.root/'energia.sqlite') as archive:
+                    with archive.transaction():
+                        # Repeat after obtaining SQLite's writer lock, before writing PDFs.
+                        if _fingerprint(archive)!=plan.fingerprint:
+                            raise ImportError('stale_preview','Archive changed; create a new preview')
+                        details={'files':[{'name':i.name,'sha256':i.sha256} for i in items],
+                                 'supply_mapping':plan.supply_mapping,'accepted_warnings':accept_warnings,
+                                 'replacements':replacements,'keep_both':sorted(keep_both)}
+                        archive.connection.execute('INSERT INTO import_batches(id,details_json) VALUES(?,?)',(batch_id,json_text(details)))
+                        supplies={s.id:s for s in archive.list_supplies()}
+                        contracts={c.id:c for c in archive.list_contracts()}
+                        existing=archive.list_invoices(include_inactive=True)
+                        inserted=[]
+                        restored_statuses={}
+                        for item in items:
+                            batch=item.result.batch
+                            self._write_pdf(batch.document.path,item.content,batch.document.sha256,created)
+                            archive.add_document(batch.document)
+                            for supply in batch.supplies:
+                                if supply.id not in supplies:
+                                    archive.add_supply(supply);supplies[supply.id]=supply
+                            contract_ids={}
+                            for contract in batch.contracts:
+                                matches=[c for c in contracts.values() if (c.supply_id,c.supplier,c.offer_code,c.starts_on)==
+                                         (contract.supply_id,contract.supplier,contract.offer_code,contract.starts_on)]
+                                if matches:
+                                    contract_ids[contract.id]=matches[0].id
+                                else:
+                                    archive.add_contract(contract);contracts[contract.id]=contract;contract_ids[contract.id]=contract.id
+                            for action in item.actions:
+                                if action.status=='duplicate_identity':continue
+                                row=next(r for r in batch.invoices if r.id==action.invoice_id)
+                                previous=replacements.get(row.id)
+                                if previous:
+                                    old=next((r for r in existing if r.id==previous),None)
+                                    if old is None or old.status!='active' or (old.supply_id,old.supplier)!=(row.supply_id,row.supplier):
+                                        raise ImportError('invalid_replacement','Replacement target is no longer compatible')
+                                    restored_statuses[old.id]=old.status
+                                    archive.set_invoice_status(old.id,'superseded')
+                                    existing=[replace(r,status='superseded') if r.id==old.id else r for r in existing]
+                                versions=[r.revision for r in existing if (r.supply_id,r.supplier,r.number)==(row.supply_id,row.supplier,row.number)]
+                                row=replace(row,revision=max(versions,default=0)+1,status='active',supersedes_id=previous,
+                                            kind='correction' if previous else row.kind,contract_id=contract_ids.get(row.contract_id))
+                                archive.add_invoice(row)
+                                archive.connection.execute('INSERT INTO imported_invoices VALUES(?,?,?)',(batch_id,row.id,previous))
+                                inserted.append(row.id);existing.append(row)
+                        results=validate_archive(existing,{s.id:s.utility for s in supplies.values()})
+                        # A newly supplied old month can unlock an annual-summary discrepancy.
+                        for result in results:
+                            if 'legacy_record' not in result.invoice.attributes:
+                                archive.update_validation(result.invoice)
+                        new_warnings=[f for r in results for f in r.findings if f.severity in ('warning','error')]
+                        known={(r.id,d.code) for r in existing for d in r.discrepancies if d.severity in ('warning','error')}
+                        if not accept_warnings and any((r.invoice.id,'validation:'+f.code) not in known for r in results for f in r.findings if f.severity in ('warning','error')):
+                            raise ImportError('review_required','Combined archive introduces warnings; preview and acknowledge them')
+                        from energia.history import store_undo_snapshot
+                        store_undo_snapshot(archive,batch_id,inserted,restored_statuses)
+                        summaries=self._summaries(archive.list_invoices(),supplies)
+                del self._plans[token]
+                return {'batch_id':batch_id,'inserted':len(inserted),'skipped':len(plan.items)-len(items),
+                        'invoice_ids':inserted,'annual_summaries':summaries,'warnings':len(new_warnings)}
+            except BaseException:
+                for path in reversed(created):
+                    path.unlink(missing_ok=True)
+                raise
 
     def preview_undo(self,batch_id):
         from energia.history import preview_undo

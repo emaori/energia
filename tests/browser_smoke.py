@@ -113,6 +113,18 @@ def run(screenshots=None):
                 assert result['status']=='voided'
                 assert page.request.get(base+saved['pdf_url']).body()==content
                 if screenshots:page.screenshot(path=str(Path(screenshots)/'desktop-history.png'),full_page=True)
+                # Download and restore the complete archive through the UI.
+                with page.expect_download() as downloaded:
+                    page.get_by_role('button',name='Scarica backup ZIP',exact=True).click()
+                backup=downloaded.value
+                data=Path(backup.path()).read_bytes()
+                assert data.startswith(b'PK')
+                page.locator('#restore-file').set_input_files({'name':'energia-synthetic.zip','mimeType':'application/zip','buffer':data})
+                expect(page.locator('.backup-controls')).to_contain_text('Controlla il ripristino')
+                page.get_by_role('button',name='Conferma e sostituisci archivio',exact=True).click()
+                expect(page.locator('.backup-controls')).to_contain_text('Ripristino completato')
+                assert page.request.get(base+saved['pdf_url']).body()==content
+                if screenshots:page.screenshot(path=str(Path(screenshots)/'desktop-backup.png'),full_page=True)
                 assert not errors,errors
                 browser.close()
                 print('Browser: desktop/mobile, independent tariff filters, PDF, theme and gaps passed')

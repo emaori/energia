@@ -63,7 +63,7 @@ l’archivio registra i metadati, mentre copia e verifica dei file spettano all�
 `schema.py` contiene migrazioni numerate con checksum. Aggiungere una nuova migrazione senza modificare quelle applicate.
 Ogni aggiornamento, incluse le istruzioni DDL, è transazionale. Versioni future, checksum diversi o database estranei vengono rifiutati.
 `application_id`, `user_version` e `schema_migrations` identificano archivio e cronologia.
-Il backup prima degli aggiornamenti applicativi è previsto nel task dedicato; questo comando non implementa ancora il backup.
+Prima delle migrazioni di archivi esistenti, `Archive` salva un backup completo verificabile. Se il backup fallisce, la migrazione non parte; vedere [backup](backups.md).
 
 La migrazione 2 aggiunge `import_batches` e `imported_invoices`, per cronologia e legami di sostituzione. `Archive(..., read_only=True)` valida anche lo schema 1 senza aggiornarlo.
 

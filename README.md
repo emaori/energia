@@ -12,7 +12,7 @@ Il modello comune supporta migrazioni, transazioni e precisione decimale.
 M2 include i parser Sorgenia Luce/Gas, i controlli delle discrepanze e l’importazione PDF/ZIP
 con anteprima, duplicati e revisioni. L’importazione è disponibile da Python e da comando locale.
 La dashboard è collegata alle API SQLite e include l’importazione guidata con anteprima PDF e correzioni tracciate.
-Storico, copertura e annullamento controllato delle importazioni sono disponibili nella UI.
+Storico, copertura, annullamento controllato delle importazioni e backup/ripristino verificato sono disponibili nella UI.
 È disponibile l’installazione con un solo servizio Docker Compose e volume persistente.
 Il prototipo personale esistente resta separato da questo repository.
 
@@ -59,6 +59,7 @@ controlla sempre il contenuto del commit e degli artefatti prima di condividerli
 ## Documentazione
 
 - [Docker Compose](docs/docker.md)
+- [Backup e ripristino](docs/backups.md)
 - [Struttura e comandi di sviluppo](docs/development.md)
 - [Modello dati e SQLite](docs/data-model.md)
 - [API e server locale](docs/api.md)

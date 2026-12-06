@@ -21,6 +21,7 @@ Repository = "https://github.com/emaori/energia"
 [project.scripts]
 energia = "energia.__main__:main"
 energia-import = "energia.importer:main"
+energia-backup = "energia.backup:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -31,4 +32,4 @@ where = ["src"]
 include = ["energia*"]
 
 [tool.setuptools.package-data]
-energia = ["ui/index.html", "ui/assets/app.js", "ui/assets/core.js", "ui/assets/imports.js", "ui/assets/history.js", "ui/assets/charts.js", "ui/assets/styles.css"]
+energia = ["ui/index.html", "ui/assets/app.js", "ui/assets/core.js", "ui/assets/imports.js", "ui/assets/history.js", "ui/assets/backups.js", "ui/assets/charts.js", "ui/assets/styles.css"]

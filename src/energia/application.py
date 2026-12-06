@@ -9,6 +9,8 @@ import re
 import secrets
 from threading import RLock
 
+from energia.backup import BackupManager
+from energia.coordination import archive_access
 from energia.analytics import build_dashboard,invoice_view,pdf_url
 from energia.importer import Importer,ImportError,Upload
 from energia.serialization import primitive
@@ -24,6 +26,7 @@ class Application:
     def __init__(self,data_dir):
         self.importer=Importer(data_dir)
         self.lock=RLock()
+        self.backups=BackupManager(self.importer.root)
         self.csrf_token=secrets.token_urlsafe(32)
 
     def options(self,query):
@@ -80,21 +83,23 @@ class Application:
             raise ApiError(404,'invoice_not_found','Fattura non trovata.') from None
 
     def pdf(self,identifier):
-        try:
-            with self.importer._read_archive() as archive:
-                row=archive.get_invoice(identifier)
-                doc=archive.get_document(row.document_id)
-        except KeyError:
-            raise ApiError(404,'invoice_not_found','Fattura non trovata.') from None
-        path=self.importer.root/doc.path
-        from hashlib import sha256
-        if (any(p.is_symlink() for p in (path,*path.parents)) or not path.is_file()
-                or not path.resolve().is_relative_to(self.importer.root.resolve())):
-            raise ApiError(404,'document_missing','PDF non disponibile nell’archivio.')
-        content=path.read_bytes()
-        if sha256(content).hexdigest()!=doc.sha256:
-            raise ApiError(409,'document_changed','Il PDF non corrisponde all’impronta registrata.')
-        return content
+        with archive_access(self.importer.root):
+            try:
+                with self.importer._read_archive() as archive:
+                    row=archive.get_invoice(identifier)
+                    doc=archive.get_document(row.document_id)
+            except KeyError:
+                raise ApiError(404,'invoice_not_found','Fattura non trovata.') from None
+            path=self.importer.root/doc.path
+            from hashlib import sha256
+            if (any(p.is_symlink() for p in (path,*path.parents)) or not path.is_file()
+                    or not path.resolve().is_relative_to(self.importer.root.resolve())):
+                raise ApiError(404,'document_missing','PDF non disponibile nell’archivio.')
+            content=path.read_bytes()
+            if sha256(content).hexdigest()!=doc.sha256:
+                raise ApiError(409,'document_changed','Il PDF non corrisponde all’impronta registrata.')
+            return content
+
 
     def history(self):
         with self.importer._read_archive() as archive:return archive.import_history()
@@ -136,6 +141,23 @@ class Application:
         if set(options)!={'token'} or not isinstance(options['token'],str):
             raise ApiError(400,'invalid_undo','Conferma l’anteprima di annullamento.')
         with self.lock:return self.importer.undo(batch_id,options['token'])
+
+    def preview_restore(self,content):
+        with self.lock:return self.backups.preview(content)
+
+    def restore(self,options):
+        if set(options)!={'token','confirm'} or not isinstance(options['token'],str) or options['confirm'] is not True:
+            raise ApiError(400,'invalid_restore','Conferma esplicitamente l’anteprima di ripristino.')
+        with self.lock:
+            result=self.backups.confirm(options['token'])
+            self.importer._plans.clear()
+            self.importer._undo_plans.clear()
+            return result
+
+    def discard_restore(self,options):
+        if set(options)!={'token'} or not isinstance(options['token'],str):
+            raise ApiError(400,'invalid_restore','Token di ripristino richiesto.')
+        with self.lock:return self.backups.discard(options['token'])
 
     def export_csv(self,query):
         rows=self.invoices(query)
