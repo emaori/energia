@@ -23,6 +23,9 @@ Installare il package come indicato nel README ed eseguire `make check` prima di
 | Parser estendibili | Due fornitori sintetici producono lo stesso modello, persistibile senza adattatori; precisione e provenienza conservate |
 | Sorgenia Luce | PDF sintetici con righe native e demo; fasce, prezzi esatti, imposte, letture e box su più pagine |
 | Sorgenia Gas | Scaglioni, IVA multipla, periodo su più mesi, conversione e cambio numerazione del contatore conservati |
+| Acinque Luce | Scontrino con quote e potenza, canone TV distinto, fasce F1/F2/F3 e letture con matricola e potenza impegnata |
+| Acinque Gas | Quote, accise Smc, conversione mc/Smc con PCS e REMI, indice PSV e spread conservati |
+| Varianti Acinque | Frontespizio dopo pagine ARERA, accise a scaglioni, addizionale, detrazioni, ricalcoli e storni |
 | Errori parser | Formato sconosciuto, dettaglio assente e ambiguità distinti; riferimenti o provenienza errati rifiutati |
 | Lettura PDF | Testo normale/layout, hash e pagine coerenti; limiti, PDF corrotti, cifrati e senza testo segnalati |
 | Controlli economici | Totali, righe, IVA, fasce, formule e dati mancanti distinti; nessuna correzione silenziosa |

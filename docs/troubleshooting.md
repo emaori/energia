@@ -7,7 +7,9 @@
 | Sorgenia Luce con testo, Scontrino, Box offerta ed Elementi di dettaglio | Formati verificati; fasce, quote, imposte e letture con provenienza |
 | Sorgenia Gas con gli stessi elementi | Formati verificati; scaglioni, IVA, letture e conversioni conservati |
 | Sorgenia con impaginazione diversa o dettagli incompleti | Può essere rifiutato; serve una verifica del formato |
-| Scansione, PDF cifrato, altri fornitori | Non supportati inizialmente; nessun OCR o fallback AI |
+| Acinque Luce con testo, Scontrino, Box offerta, imposte e letture | Formati con canone TV, fasce F1/F2/F3, potenza e letture con provenienza |
+| Acinque Gas con gli stessi elementi | Formati con conversione mc/Smc, potere calorifico, letture e codice REMI conservati |
+| Scansione, PDF cifrato, altri fornitori | Non supportati; nessun OCR o fallback AI |
 
 La compatibilità è stata confrontata privatamente con 24 fatture originali.
 I test pubblici usano esclusivamente fixture sintetiche: non certificano ogni formato del fornitore.

@@ -52,9 +52,11 @@ Non usare `docker compose down -v` per aggiornare: elimina anche l’archivio.
 ## Bollette supportate e limiti
 
 Supporto iniziale: **Sorgenia Luce e Gas con testo estraibile ed Elementi di dettaglio**,
-nei formati verificati con Scontrino dell’energia e Box dell’offerta.
-Non è garantita la lettura di tutti i formati Sorgenia, dei PDF senza dettaglio, delle scansioni
-(OCR non disponibile) o di altri fornitori. Non viene effettuato accesso al portale Sorgenia.
+nei formati verificati con Scontrino dell’energia e Box dell’offerta;
+**Acinque Luce e Gas con testo estraibile**, nei formati con Scontrino dell’energia,
+Box dell’offerta, imposte e letture del contatore.
+Non è garantita la lettura di tutti i formati Sorgenia o Acinque, dei PDF senza dettaglio, delle scansioni
+(OCR non disponibile) o di altri fornitori. Non viene effettuato accesso ai portali dei fornitori.
 
 Gli importi e i valori stampati restano verificabili sul PDF; le discrepanze non vengono corrette silenziosamente.
 Mesi mancanti e totali parziali sono segnalati. Una ripartizione non documentata viene effettuata soltanto

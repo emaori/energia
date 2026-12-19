@@ -1,5 +1,13 @@
 # Changelog
 
+## Non pubblicato
+
+- Parser Acinque Luce e Gas: Scontrino con quote consumi/fissa/potenza, canone TV distinto,
+  imposte, letture del contatore, offerte a prezzo variabile (PUN/PSV, spread, dispacciamento)
+  e contratti dalle condizioni economiche; totali riconciliati al centesimo con fixture sintetiche.
+- Varianti Acinque: pagine ARERA prima del frontespizio, accise a scaglioni, addizionale regionale,
+  detrazioni da acconti, totali di ricalcolo e storni letture; quadrature non stampate esplicite.
+
 ## 0.1.0 — 6 dicembre 2026
 
 Prima versione self-hosted con licenza MIT.

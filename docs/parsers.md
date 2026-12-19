@@ -109,3 +109,23 @@ Le letture conservano data, mc, Smc, coefficiente e pagina, anche se la numerazi
 Conversione C e potere calorifico sono conservati nei metadati con la pagina di origine;
 se assenti restano `None`. Non si calcola il consumo sottraendo automaticamente le letture.
 Periodi espliciti multipli sono conservati, senza limitare l’archivio ai dodici mesi iniziali.
+
+## Acinque Luce
+
+`AcinqueElectricityParser` supporta bollette con Scontrino dell’energia, Box dell’offerta,
+imposte (aliquote, fuori campo, accise, oneri di sistema informativi) e letture del contatore.
+Conserva quote consumi/fissa/potenza dalla ripartizione stampata, fasce F1/F2/F3 per periodo
+di lettura, matricola, potenza impegnata e caratteristiche della fornitura.
+Le pagine informative ARERA prima del frontespizio vengono ignorate senza perdere la posizione.
+Il canone TV, quando presente, resta distinto dal totale della fornitura.
+Il contratto usa nome, codice e date delle condizioni economiche; PUN, spread e dispacciamento
+restano tariffe stampate. I periodi seguono le date delle letture, anche a cavallo dei mesi.
+
+## Acinque Gas
+
+`AcinqueGasParser` usa lo stesso Scontrino e Box; conserva letture in mc con coefficiente C,
+consumo fatturato in Smc, potere calorifico superiore, codice REMI, uso e classe del misuratore.
+L’indice PSV e lo spread quota consumi restano tariffe stampate con la formula dell’offerta.
+Righe fuori campo IVA e oneri di sistema sono conservati informativi, senza duplicare gli importi.
+Accise a scaglioni, addizionale regionale, detrazioni da acconti, totali di ricalcolo e storni
+di consumo precedente sono conservati come stampati; eventuali quadrature sono discrepanze esplicite.

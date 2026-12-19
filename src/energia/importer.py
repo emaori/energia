@@ -20,6 +20,7 @@ import zlib
 from energia.coverage import annual_summary
 from energia.model import Invoice
 from energia.parsers import ParseError, ParseResult, ParserRegistry, PdfLimits, read_pdf
+from energia.parsers.acinque import acinque_parsers
 from energia.parsers.sorgenia import sorgenia_parsers
 from energia.serialization import primitive
 from energia.storage import Archive, json_text
@@ -132,7 +133,7 @@ def _fingerprint(archive):
 class Importer:
     def __init__(self, data_dir, *, registry=None, limits=ImportLimits()):
         self.root=Path(data_dir).expanduser().absolute()
-        self.registry=registry if registry is not None else ParserRegistry(sorgenia_parsers())
+        self.registry=registry if registry is not None else ParserRegistry((*sorgenia_parsers(), *acinque_parsers()))
         self.limits=limits
         self._plans={}
         self._undo_plans={}
